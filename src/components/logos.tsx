@@ -2,7 +2,7 @@
 
 import { Banknote } from 'lucide-react';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { bankDomain } from '@/core/bank-names';
 import { CARD_NETWORKS, type CardNetwork } from '@/core/card-networks';
 import { matchMerchant } from '@/core/merchants';
@@ -25,17 +25,26 @@ const BUNDLED_BANK_LOGOS: Record<string, string> = HAS_BUNDLED_LOGOS ? {
 const failed = new Set<string>();
 
 /**
+ * False while the page is rendered on the server and during hydration, true afterwards. Logo images are only drawn once it
+ * is true: an image that fails before React attaches its error handler would never be reported, and so never replaced.
+ */
+function useHydrated(): boolean {
+  return useSyncExternalStore(() => () => {}, () => true, () => false);
+}
+
+/**
  * A site icon on a white tile (most favicons assume a light page). `fallback` shows while the icon loads
  * and stays if it fails, so rows never flash an empty box.
  */
-function SiteIcon({ src, size, alt, fallback, crop = true }: { src: string | null; size: number; alt: string; fallback: React.ReactNode; crop?: boolean }) {
+function SiteIcon({ src, size, alt, fallback, crop = true, onFail }: { src: string | null; size: number; alt: string; fallback: React.ReactNode; crop?: boolean; onFail?: () => void }) {
   const [state, setState] = useState<'loading' | 'loaded' | 'failed'>(() => (!src || failed.has(src) ? 'failed' : 'loading'));
+  const hydrated = useHydrated();
   if (!src || state === 'failed') return <>{fallback}</>;
   return (
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
       {state === 'loading' ? fallback : null}
       <span className={`absolute inset-0 overflow-hidden rounded-md bg-white transition-opacity duration-200 ${state === 'loaded' ? 'opacity-100' : 'opacity-0'}`}>
-        <Image
+        {hydrated ? <Image
           src={src}
           alt={alt}
           width={size}
@@ -43,11 +52,27 @@ function SiteIcon({ src, size, alt, fallback, crop = true }: { src: string | nul
           unoptimized
           className={crop ? 'size-full scale-[1.15] object-cover' : 'size-full object-contain'}
           onLoad={() => setState('loaded')}
-          onError={() => { failed.add(src); setState('failed'); }}
-        />
+          onError={() => { failed.add(src); setState('failed'); onFail?.(); }}
+        /> : null}
       </span>
     </span>
   );
+}
+
+/**
+ * An image file from public/banks/. These files are optional, so if one is missing this shows `fallback` instead of a
+ * broken image, and remembers that for the session so other rows skip straight to it.
+ */
+function FileImage({ src, alt, width, height, className, style, fallback, backing = false }: {
+  src: string; alt: string; width: number; height: number; className?: string; style?: React.CSSProperties; fallback: React.ReactNode;
+  /** Put a white backing behind the image (for dark artwork on a dark card). It goes away with the image. */
+  backing?: boolean;
+}) {
+  const [badSrc, setBadSrc] = useState<string | null>(null);
+  const hydrated = useHydrated();
+  if (!hydrated || badSrc === src || failed.has(src)) return <>{fallback}</>;
+  const image = <Image src={src} alt={alt} width={width} height={height} unoptimized className={className} style={style} onError={() => { failed.add(src); setBadSrc(src); }} />;
+  return backing ? <span className="rounded-md bg-white px-1.5 py-1">{image}</span> : image;
 }
 
 /** Websites Gemini found for merchants the directory doesn't know, loaded once per session. */
@@ -73,7 +98,10 @@ export function MerchantLogo({ merchant, category, size = 28 }: { merchant: stri
 }
 
 export function BankLogo({ bankName, size = 28 }: { bankName: string | null; size?: number }) {
-  const bundled = bankName ? BUNDLED_BANK_LOGOS[bankName] : undefined;
+  const [, retry] = useState(0);
+  // A bundled file that turned out to be missing is skipped, and the bank's website icon is used instead.
+  const file = bankName ? BUNDLED_BANK_LOGOS[bankName] : undefined;
+  const bundled = file && !failed.has(file) ? file : undefined;
   const domain = bankDomain(bankName);
   const src = bundled ?? (domain ? `/api/logo/${domain}` : null);
   const initial = (
@@ -82,7 +110,7 @@ export function BankLogo({ bankName, size = 28 }: { bankName: string | null; siz
     </span>
   );
   // Bundled logos are already framed correctly; only favicons need trimming of their built-in margins.
-  return <SiteIcon key={src} src={src} size={size} alt={bankName ?? ''} fallback={initial} crop={!bundled} />;
+  return <SiteIcon key={src} src={src} size={size} alt={bankName ?? ''} fallback={initial} crop={!bundled} onFail={() => retry(n => n + 1)} />;
 }
 
 /**
@@ -110,20 +138,22 @@ function networkLabel(network: CardNetwork): string {
  */
 export function CardNetworkMark({ network, dark = false }: { network: CardNetwork | null | undefined; dark?: boolean }) {
   if (!network) return null;
-  if (!HAS_BUNDLED_LOGOS) return <span className={`text-[13px] font-semibold tracking-tight ${dark ? 'text-white/85' : 'text-black/70'}`}>{networkLabel(network)}</span>;
+  // Text stands in whenever the logo file is absent (the folder is optional, and so is each file in it).
+  const text = <span className={`text-[13px] font-semibold tracking-tight ${dark ? 'text-white/85' : 'text-black/70'}`}>{networkLabel(network)}</span>;
+  if (!HAS_BUNDLED_LOGOS) return text;
   const mark = NETWORK_MARKS[network];
-  const image = <Image src={mark.src} alt={networkLabel(network)} width={mark.height * 4} height={mark.height} unoptimized className="w-auto max-w-[96px] object-contain" style={{ height: mark.height }} />;
-  if (dark && mark.darkArtwork) return <span className="rounded-md bg-white px-1.5 py-1">{image}</span>;
-  return image;
+  return <FileImage src={mark.src} alt={networkLabel(network)} width={mark.height * 4} height={mark.height} className="w-auto max-w-[96px] object-contain" style={{ height: mark.height }}
+    backing={dark && mark.darkArtwork} fallback={text} />;
 }
 
 /** A small white tile with the network's logo, like the scheme sticker on a card, for pickers on dark surfaces. */
 export function CardNetworkBadge({ network }: { network: CardNetwork }) {
+  const abbreviation = <span className="text-[8px] font-bold leading-none text-black/70">{networkLabel(network).slice(0, 4).toUpperCase()}</span>;
   return (
     <span className="inline-flex h-[22px] w-[34px] shrink-0 items-center justify-center rounded-[4px] bg-white p-[3px]" aria-hidden>
       {HAS_BUNDLED_LOGOS
-        ? <Image src={NETWORK_MARKS[network].src} alt="" width={28} height={16} unoptimized className="size-full object-contain" />
-        : <span className="text-[8px] font-bold leading-none text-black/70">{networkLabel(network).slice(0, 4).toUpperCase()}</span>}
+        ? <FileImage src={NETWORK_MARKS[network].src} alt="" width={28} height={16} className="size-full object-contain" fallback={abbreviation} />
+        : abbreviation}
     </span>
   );
 }
@@ -162,13 +192,14 @@ export function bankCardTheme(bankName: string | null): CardTheme {
 /** The bank's full logo for a card face, or its icon and name when no wordmark is bundled. */
 export function BankWordmark({ bankName, dark }: { bankName: string | null; dark: boolean }) {
   const src = bankName ? BANK_WORDMARKS[bankName] : undefined;
-  if (src) return <Image src={src} alt={bankName ?? ''} width={180} height={40} unoptimized className="h-8 w-auto max-w-[55%] object-contain object-left" />;
-  return (
+  const nameAndIcon = (
     <span className={`flex items-center gap-2 text-[15px] font-medium ${dark ? 'text-white' : 'text-[#111]'}`}>
       {bankName ? <BankLogo bankName={bankName} size={28} /> : <CashMark size={28} />}
       {bankName ?? 'Cash'}
     </span>
   );
+  if (!src) return nameAndIcon;
+  return <FileImage src={src} alt={bankName ?? ''} width={180} height={40} className="h-8 w-auto max-w-[55%] object-contain object-left" fallback={nameAndIcon} />;
 }
 
 /** Mark for the cash account, which has no bank logo: a banknote on a soft green tile. */
@@ -184,17 +215,16 @@ export function CashMark({ size = 28 }: { size?: number }) {
 export function CardThumbnail({ bankName, width = 40 }: { bankName: string | null; width?: number }) {
   const theme = bankCardTheme(bankName);
   const src = bankName ? BANK_WORDMARKS[bankName] : undefined;
+  const initials = bankName
+    ? <span className={`text-[9px] font-medium ${theme.dark ? 'text-white/80' : 'text-black/70'}`}>{bankName.slice(0, 3).toUpperCase()}</span>
+    : <Banknote size={Math.round(width * 0.36)} className="mx-auto text-[#9be3bb]" strokeWidth={1.8} />;
   return (
     <span
       className="relative inline-flex shrink-0 items-center overflow-hidden rounded-[5px] px-[4px] shadow-[inset_0_0_0_0.5px_rgba(255,255,255,.14)]"
       style={{ width, height: Math.round(width / 1.586), backgroundColor: theme.background }}
       aria-hidden
     >
-      {src
-        ? <Image src={src} alt="" width={width} height={16} unoptimized className="h-[42%] w-auto max-w-full object-contain object-left" />
-        : bankName
-          ? <span className={`text-[9px] font-medium ${theme.dark ? 'text-white/80' : 'text-black/70'}`}>{bankName.slice(0, 3).toUpperCase()}</span>
-          : <Banknote size={Math.round(width * 0.36)} className="mx-auto text-[#9be3bb]" strokeWidth={1.8} />}
+      {src ? <FileImage src={src} alt="" width={width} height={16} className="h-[42%] w-auto max-w-full object-contain object-left" fallback={initials} /> : initials}
     </span>
   );
 }
