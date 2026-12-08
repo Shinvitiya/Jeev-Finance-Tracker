@@ -50,7 +50,7 @@ You run your own copy: your own database, your own sign-ins, your own address. *
 
 ### 1. Fork the repository
 
-Open <https://github.com/Shinvitiya/Jeev> and press **Fork** to copy it to your own GitHub account. A private fork is fine.
+Open <https://github.com/Shinvitiya/Jeev-Finance-Tracker> and press **Fork** to copy it to your own GitHub account. A private fork is fine.
 
 ### 2. Create the database and sign-in (Neon)
 
@@ -150,7 +150,7 @@ If you use an AI assistant that can browse and run commands for you (Claude Code
 Have these ready: a GitHub account, a Neon account and a Vercel account (and optionally a Gemini key). Then paste everything inside the box into your assistant.
 
 ```text
-You are helping me set up my own copy of Jeev, an open-source personal finance web app for Sri Lankans (Next.js, Neon Postgres + Neon Auth, Drizzle, hosted on Vercel, optional Gemini). Repo: https://github.com/Shinvitiya/Jeev. The goal is a live, working copy on Vercel using a fork of the repo. Nothing needs to be installed or run on my computer. Work step by step and tell me briefly what you did after each step. Read the repo's README.md first and follow it; if anything here disagrees with the README, tell me and use the README.
+You are helping me set up my own copy of Jeev, an open-source personal finance web app for Sri Lankans (Next.js, Neon Postgres + Neon Auth, Drizzle, hosted on Vercel, optional Gemini). Repo: https://github.com/Shinvitiya/Jeev-Finance-Tracker. The goal is a live, working copy on Vercel using a fork of the repo. Nothing needs to be installed or run on my computer. Work step by step and tell me briefly what you did after each step. Read the repo's README.md first and follow it; if anything here disagrees with the README, tell me and use the README.
 
 GROUND RULES
 - Never print, log, commit or paste secrets (database URLs, auth secrets, JEEV_SECRET, API keys, tokens) into chat or Git. Never put any of them in a NEXT_PUBLIC_ variable.
@@ -160,7 +160,7 @@ GROUND RULES
 - If something fails, show me the error in one or two lines, diagnose it, and fix it. Do not retry the same failing action more than twice.
 
 STEP 1. FORK
-Tell me to fork https://github.com/Shinvitiya/Jeev to my own GitHub account (private is fine), or run gh repo fork Shinvitiya/Jeev --clone=false if I am logged in to gh. Never push to the original repository. Confirm the fork's address with me.
+Tell me to fork https://github.com/Shinvitiya/Jeev-Finance-Tracker to my own GitHub account (private is fine), or run gh repo fork Shinvitiya/Jeev-Finance-Tracker --clone=false if I am logged in to gh. Never push to the original repository. Confirm the fork's address with me.
 
 STEP 2. DATABASE AND SIGN-IN (NEON)
 Guide me, or use neonctl if I have it logged in:
@@ -327,4 +327,4 @@ All bank, card-network, merchant and other company names and logos that appear i
 
 This repository contains **no bank or card-network logo files**. In your copy, bank and merchant icons are fetched when needed from the brand's own website icon (through Google's favicon service), and card networks are shown as text. The folder `public/banks/` is ignored by git on purpose: if you run a private copy and want to add your own logo files there, the app uses them automatically, but please do not publish them.
 
-If you own a name or logo shown here and want it changed or removed, please [open an issue](https://github.com/Shinvitiya/Jeev/issues) and it will be removed promptly.
+If you own a name or logo shown here and want it changed or removed, please [open an issue](https://github.com/Shinvitiya/Jeev-Finance-Tracker/issues) and it will be removed promptly.
