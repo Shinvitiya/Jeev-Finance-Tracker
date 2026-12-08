@@ -14,6 +14,16 @@ Built with Next.js (App Router, TypeScript, Tailwind), Neon Postgres, Neon Auth,
 
 You run your own copy: your own database, your own sign-ins, your own address. **You do not need to install anything on your computer.** Fork the repository, create a free database, and host it on Vercel.
 
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/home.png" alt="Jeev home: recent transactions with merchant logos, and accounts"></td>
+    <td width="33%"><img src="docs/screenshots/activity.png" alt="Jeev activity: transactions grouped by day with merchant logos"></td>
+    <td width="33%"><img src="docs/screenshots/wallet.png" alt="Jeev wallet: bank cards with their logos"></td>
+  </tr>
+</table>
+
+<p align="center"><sub>Sample data. Names and logos belong to their owners and appear for identification only.</sub></p>
+
 ## Contents
 
 - [What you need](#what-you-need)
