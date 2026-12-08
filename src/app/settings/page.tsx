@@ -1,9 +1,10 @@
 'use client';
 
-import { ChevronRight, Cloud, GraduationCap, Loader2, LogOut, MessageSquareText, Sparkles, Tags, Wallet, WandSparkles, type LucideIcon } from 'lucide-react';
+import { ChevronRight, Cloud, GraduationCap, Loader2, LogOut, MessageSquareText, Sparkles, SquarePlus, Tags, Wallet, WandSparkles, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Card, Header, Screen, SectionTitle } from '@/components/ui';
+import { useInstallHelp } from '@/lib/install-help';
 import { useSync, type SyncStatus } from '@/sync/sync-provider';
 
 function Row({ icon: Icon, title, body, href, onClick, badge }: { icon: LucideIcon; title: string; body: string; href?: string; onClick?: () => void; badge?: string }) {
@@ -90,6 +91,8 @@ function TidyRow() {
 
 export default function Settings() {
   const { status, email, syncNow, signOut } = useSync();
+  // Only in a phone's browser, and gone once Jeev is installed (or marked as added), so it is not a permanent button.
+  const { show: showInstall } = useInstallHelp();
   return (
     <Screen>
       <Header title="Settings" />
@@ -102,6 +105,15 @@ export default function Settings() {
         {status === 'signed-out' ? null
           : <Row icon={LogOut} title="Sign out" body="Your data stays on this device" onClick={() => void signOut()} />}
       </Card>
+
+      {showInstall ? (
+        <>
+          <SectionTitle title="Install" />
+          <Card className="mb-4 py-0">
+            <Row icon={SquarePlus} title="Add Jeev to your Home Screen" body="Opens full screen and works offline" href="/settings/install" />
+          </Card>
+        </>
+      ) : null}
 
       <SectionTitle title="Money" />
       <Card className="mb-4 divide-y divide-line py-0">

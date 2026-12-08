@@ -181,13 +181,13 @@ function ActionRow({ label, children, focus }: { label: string; children: React.
   );
 }
 
-function ActionScreen({ show, host, mode }: { show: boolean; host: string; mode: 'body' | 'headers' }) {
+function ActionScreen({ show, mode }: { show: boolean; mode: 'body' | 'headers' }) {
   return (
     <Screen show={show}>
       <EditorHeader />
       <div className={`mt-2 ${CARD}`}>
         <p className="flex items-center gap-1 border-b border-white/10 px-2 py-1.5 text-[8px] font-medium text-white"><span className="flex size-[11px] items-center justify-center rounded-[3px] bg-[#8e8e93]"><Workflow size={6} /></span>Get Contents of URL</p>
-        <ActionRow label="URL" focus={mode === 'body'}>{host || 'jeev.app'}/api/sms/ingest</ActionRow>
+        <ActionRow label="URL" focus={mode === 'body'}>your-jeev-address/api/sms/ingest</ActionRow>
         <ActionRow label="Method" focus={mode === 'body'}>POST</ActionRow>
         {mode === 'headers' ? (
           <>
@@ -211,24 +211,24 @@ function ActionScreen({ show, host, mode }: { show: boolean; host: string; mode:
   );
 }
 
-function ShortcutPhone({ step, host }: { step: number; host: string }) {
+function ShortcutPhone({ step }: { step: number }) {
   return (
     <IPhoneFrame>
       <LibraryScreen show={step === 0} />
       <AutomationScreen show={step === 1 || step === 6} step={step} />
       <TriggerScreen show={step === 2} />
       <AddActionScreen show={step === 3} />
-      <ActionScreen show={step === 4} host={host} mode="body" />
-      <ActionScreen show={step === 5} host={host} mode="headers" />
+      <ActionScreen show={step === 4} mode="body" />
+      <ActionScreen show={step === 5} mode="headers" />
     </IPhoneFrame>
   );
 }
 
 /**
  * A phone playing the Shortcuts steps on a loop, with the current step's caption under it. It plays on its own until the person
- * pauses it or picks a step, so they can read at their own pace. `host` is the address shown in the mockup's URL field.
+ * pauses it or picks a step, so they can read at their own pace.
  */
-export function ShortcutGuide({ host }: { host: string }) {
+export function ShortcutGuide() {
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(true);
   const last = SHORTCUT_STEPS.length - 1;
@@ -249,7 +249,7 @@ export function ShortcutGuide({ host }: { host: string }) {
         <div style={{ transform: `scale(${SCALE})`, transformOrigin: 'top center' }}>
           {/* Re-keyed every step so the buzz replays at the moment of the tap, like a haptic. */}
           <div key={step} className={tapStep ? 'animate-[phone-buzz_.24s_ease-in-out_both]' : ''} style={{ animationDelay: TAP_DELAY }}>
-            <ShortcutPhone step={step} host={host} />
+            <ShortcutPhone step={step} />
           </div>
         </div>
       </div>

@@ -6,6 +6,7 @@ import {
 import Image from 'next/image';
 import { useCallback, useEffect, useState } from 'react';
 import { detectInstallPlatform, shouldOfferInstall, type InstallPlatform } from '@/core/install-platform';
+import { isStandalone } from '@/lib/install-help';
 import { IPhoneFrame, Layer, PHONE_HEIGHT, StatusBar, TAP_DELAY, Tap } from './phone-parts';
 
 const DISMISSED_KEY = 'jeev.install.dismissedAt';
@@ -24,11 +25,6 @@ const STEPS: Record<InstallPlatform, string[]> = {
 
 /** The standard Web Install API (`navigator.install()`), shipping in Chromium. Safari has no install API at all yet. */
 type NavigatorWithInstall = Navigator & { install?: () => Promise<unknown> };
-
-function isStandalone() {
-  return window.matchMedia('(display-mode: standalone)').matches
-    || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-}
 
 /**
  * Bottom sheet that shows how to add Jeev to the home screen, on a phone mockup matching the visitor's OS. Shown in a
@@ -161,7 +157,7 @@ export function InstallPrompt() {
  * The phone mockup playing the install steps on a loop, with the current step's caption and step dots underneath.
  * With `direct`, there are no steps to follow: it shows just the result, Jeev landing on the home screen.
  */
-function InstallWalkthrough({ platform, host, direct }: { platform: InstallPlatform; host: string; direct: boolean }) {
+export function InstallWalkthrough({ platform, host, direct }: { platform: InstallPlatform; host: string; direct: boolean }) {
   const steps = STEPS[platform];
   const [step, setStep] = useState(direct ? steps.length - 1 : 0);
   const [scale, setScale] = useState(1);
