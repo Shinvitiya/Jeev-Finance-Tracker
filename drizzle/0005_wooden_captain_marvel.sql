@@ -1,0 +1,1 @@
+ALTER TABLE "merchant_aliases" ADD COLUMN "locked" boolean DEFAULT false NOT NULL;

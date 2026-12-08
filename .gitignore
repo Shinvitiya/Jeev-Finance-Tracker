@@ -1,0 +1,42 @@
+# dependencies
+node_modules/
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# vercel
+.vercel
+
+# local build output from the old Expo app (kept on disk, never committed)
+/dist/
+/ios/
+/android/
+/.expo/
+
+# testing
+/coverage
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# macOS
+.DS_Store
+*.pem
+
+# local env files
+.env
+.env.*
+!.env.example
+
+# local assistant settings
+.claude/
+
+# typescript
+*.tsbuildinfo
+
+# optional bank and card-network logo files, kept out of the open-source repository (see README, Trademarks and takedowns)
+/public/banks/

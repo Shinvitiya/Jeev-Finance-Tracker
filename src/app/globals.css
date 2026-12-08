@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+/* Dark, dense, low-chrome palette modelled on Linear's mobile app. */
+@theme {
+  --color-background: #0b0b0c;
+  --color-surface: #141415;
+  --color-surface-alt: #1e1e20;
+  --color-ink: #ededef;
+  --color-muted: #8a8f98;
+  --color-subtle: #5f636b;
+  --color-line: #222225;
+  --color-accent: #5e6ad2;
+  --color-accent-ink: #ffffff;
+  --color-income: #4cb782;
+  --color-expense: #eb5757;
+  --color-warning: #f2c94c;
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  color-scheme: dark;
+  /* No double-tap zoom delay, and no pull-to-refresh or scroll chaining (iOS keeps its normal bounce). */
+  touch-action: manipulation;
+  overscroll-behavior-y: contain;
+}
+
+/*
+ * Behave like an app, not a web page: text isn't selectable, and pressing and holding a link, image or button doesn't open
+ * the iOS link preview, callout or "save image" menu. Only the fields you type in stay selectable.
+ */
+html, body {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+img, svg, a {
+  -webkit-user-drag: none;
+}
+input, textarea, [contenteditable="true"], [data-selectable] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+body {
+  background: var(--color-background);
+  color: var(--color-ink);
+  font-size: 14px;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Liquid-glass capsule for the active tab: a translucent tint that blurs and brightens what's behind it, a bright
+   specular edge on top, a fainter rim light below, and a soft sheen across the upper half. */
+.glass-pill {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05) 55%, rgb(255 255 255 / 0.1));
+  -webkit-backdrop-filter: blur(6px) saturate(1.8) brightness(1.25);
+  backdrop-filter: blur(6px) saturate(1.8) brightness(1.25);
+  box-shadow:
+    inset 0 1px 0.5px rgb(255 255 255 / 0.5),
+    inset 0 -1px 0.5px rgb(255 255 255 / 0.14),
+    inset 0 0 0 0.5px rgb(255 255 255 / 0.16),
+    inset 0 0 14px rgb(255 255 255 / 0.06),
+    0 2px 10px rgb(0 0 0 / 0.4);
+  will-change: translate, scale;
+}
+.glass-pill::before {
+  content: "";
+  position: absolute;
+  inset: 1px 6px 50% 6px;
+  border-radius: 9999px;
+  background: radial-gradient(80% 100% at 50% 0%, rgb(255 255 255 / 0.22), transparent 70%);
+  pointer-events: none;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes sheet-down { to { transform: translateY(100%); } }
+
+/* Install walkthrough: a fingertip tap, the pressed row, the phone's haptic buzz and the new icon landing. */
+@keyframes tap-dot {
+  0% { opacity: 0; transform: scale(0.3); }
+  20% { opacity: 1; transform: scale(1); }
+  45% { opacity: 1; transform: scale(0.8); }
+  100% { opacity: 0; transform: scale(0.8); }
+}
+@keyframes tap-ring {
+  0% { opacity: 0.9; transform: scale(0.5); }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+@keyframes row-press {
+  0%, 100% { background-color: transparent; }
+  40% { background-color: rgb(255 255 255 / 0.12); }
+}
+@keyframes phone-buzz {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-1.5px) rotate(-0.4deg); }
+  40% { transform: translateX(1.5px) rotate(0.4deg); }
+  60% { transform: translateX(-1px); }
+  80% { transform: translateX(1px); }
+}
+@keyframes icon-pop {
+  0% { opacity: 0; transform: scale(0); }
+  60% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+
+/*
+ * Taps on a button's icon or image land on the button itself. The iPhone haptic (the `vibration` library) can only
+ * catch a tap on an HTML element, so a tap that landed on an <svg> or <img> inside a button played no tick.
+ */
+:where(button, a[href], [role="button"], [role="tab"], summary) :where(svg, img) {
+  pointer-events: none;
+}
