@@ -27,6 +27,7 @@ You run your own copy: your own database, your own sign-ins, your own address. *
   7. [Add it to your iPhone home screen](#7-add-it-to-your-iphone-home-screen)
   8. [Set up automatic tracking of bank SMS](#8-set-up-automatic-tracking-of-bank-sms)
   9. [Optional: AI help (Gemini)](#9-optional-ai-help-gemini)
+  10. [Optional: add bank and card logos](#10-optional-add-bank-and-card-logos)
 - [Teach Jeev your bank's messages](#teach-jeev-your-banks-messages)
 - [Or let an AI assistant do it](#or-let-an-ai-assistant-do-it)
 - [Keeping your copy up to date](#keeping-your-copy-up-to-date)
@@ -50,7 +51,7 @@ You run your own copy: your own database, your own sign-ins, your own address. *
 
 ### 1. Fork the repository
 
-Open <https://github.com/Shinvitiya/Jeev-Finance-Tracker> and press **Fork** to copy it to your own GitHub account. A private fork is fine.
+Open <https://github.com/Shinvitiya/Jeev-Finance-Tracker> and press **Fork** to copy it to your own GitHub account. GitHub keeps a fork of a public repository public. That is fine: no data or secrets live in the repository (they live in Neon and Vercel). If you want a private copy, for example to add logos in step 10, see the private-copy steps there.
 
 ### 2. Create the database and sign-in (Neon)
 
@@ -119,6 +120,54 @@ Only messages from recognised bank senders (see [Banks and card networks](#banks
 2. In Jeev, open **Settings → AI help** and paste it in. The key is encrypted with `JEEV_SECRET` before it is stored and never goes to the browser again.
 3. **Settings → Tidy merchants** then shortens merchant names and fills in categories and logos. Without a key the rest of the app works the same, and that button stays greyed out.
 
+### 10. Optional: add bank and card logos
+
+Out of the box, Jeev shows each bank's and merchant's website icon (fetched when needed, through Google's favicon service), and shows card networks such as Visa as text. Jeev does not ship logo image files, because bank and card-network logos are trademarks of their owners. If you want the full logos on your cards and account lists, you can add them to **your own private copy**. If you skip this step, everything still works.
+
+Read this first:
+
+- Logos belong to their owners. Use them only in a copy that is for your own use, and **never publish them** in a public repository.
+- Use official artwork from each brand's own press or brand-kit page, and follow its terms. Do not copy images from other apps.
+- A fork of this public repository is public, and GitHub does not allow making it private. So your private copy must be a **new private repository** with a copy of the code pushed into it, as below.
+
+**a. Make a private copy of the code.** Create an empty **private** repository on GitHub (no README, no licence). Then, on a computer with Git installed, run (replace `YOU` and `YOUR-PRIVATE-REPO`):
+
+```bash
+git clone https://github.com/Shinvitiya/Jeev-Finance-Tracker.git my-jeev
+cd my-jeev
+git remote set-url origin https://github.com/YOU/YOUR-PRIVATE-REPO.git
+git push -u origin main
+```
+
+Then in Vercel, use this private repository for your project instead of the fork: open the project's **Settings → Git**, disconnect the old repository, and connect the private one. If you have not deployed yet, simply import the private repository in step 4.
+
+**b. Add the logo files.** Create the folder `public/banks/` and save the images with exactly these names (the app looks for these paths; the file type must match):
+
+| Where it shows | Files in `public/banks/` |
+| --- | --- |
+| Card networks (card corner and the card picker) | `visa.svg`, `mastercard.svg`, `networks/amex.svg`, `networks/unionpay.svg`, `networks/lankapay.png`, `networks/jcb.svg`, `networks/diners.svg`, `networks/discover.svg` |
+| Account cards and card thumbnails (full bank logos) | `wordmarks/combank.svg`, `wordmarks/sampath.png`, `wordmarks/hnb-new.png`, `wordmarks/boc.svg`, `wordmarks/peoples.png`, `wordmarks/seylan.png`, `wordmarks/ntb.png`, `wordmarks/nsb.png`, `wordmarks/dfcc.svg`, `wordmarks/panasia.jpg`, `wordmarks/unionbank.png`, `wordmarks/cargillsbank.png`, `wordmarks/sanasa.jpg` (SDB Bank), `wordmarks/hsbc.svg`, `wordmarks/standardchartered.svg` |
+| Small bank icons in lists (Commercial Bank and HNB) | `combank-icon.png`, `hnb.png` |
+
+Add the files for every bank and network you use. When the folder exists, Jeev expects all of the listed files, so one that is missing shows as a broken image on that card. To use a different file name or type, change the matching path in `src/components/logos.tsx`.
+
+**c. Commit and deploy.** The folder is git-ignored on purpose, so add it by force and push to your private repository:
+
+```bash
+git add -f public/banks
+git commit -m "Add logo files"
+git push
+```
+
+Vercel deploys it automatically. Whether the folder exists is decided when the app is built, so no setting is needed.
+
+To pick up later changes from the public project, add it as a second remote and rebase:
+
+```bash
+git remote add upstream https://github.com/Shinvitiya/Jeev-Finance-Tracker.git
+git pull --rebase upstream main && git push
+```
+
 ## Teach Jeev your bank's messages
 
 Jeev cannot read every bank's SMS out of the box, because every bank words its alerts differently and the author does not have access to every bank's messages. If your bank is not in the ["read out of the box" table](#banks-and-card-networks), or your bank sends a kind of alert Jeev does not know, you teach it once. After that, Jeev reads every message that looks like the one you taught.
@@ -160,7 +209,7 @@ GROUND RULES
 - If something fails, show me the error in one or two lines, diagnose it, and fix it. Do not retry the same failing action more than twice.
 
 STEP 1. FORK
-Tell me to fork https://github.com/Shinvitiya/Jeev-Finance-Tracker to my own GitHub account (private is fine), or run gh repo fork Shinvitiya/Jeev-Finance-Tracker --clone=false if I am logged in to gh. Never push to the original repository. Confirm the fork's address with me.
+Tell me to fork https://github.com/Shinvitiya/Jeev-Finance-Tracker to my own GitHub account (a fork of a public repo is public, which is fine because no data or secrets live in the repo), or run gh repo fork Shinvitiya/Jeev-Finance-Tracker --clone=false if I am logged in to gh. Never push to the original repository. Confirm the fork's address with me.
 
 STEP 2. DATABASE AND SIGN-IN (NEON)
 Guide me, or use neonctl if I have it logged in:
@@ -194,6 +243,12 @@ Your bank's SMS must reach Jeev automatically, so do not skip this or treat it a
 
 STEP 8. OPTIONAL: GEMINI (AI HELP)
 Ask me if I want AI help. If yes: I create a key at https://aistudio.google.com/apikey. Do NOT ask me to paste it in the chat or into Vercel. Tell me to open my live Jeev and paste it myself under Settings, then AI help, where it is encrypted with JEEV_SECRET and stored on the server. Then tell me to try Settings, then Tidy merchants. Explain that without a key everything else still works.
+
+STEP 9. OPTIONAL: BANK AND CARD LOGOS
+Ask me if I want the full bank and card-network logos in my own private copy. Without them, Jeev works fine: it shows each bank's and merchant's website icon and shows card networks as text. If I say no, skip this step.
+If yes, explain the rules first: logos are trademarks of their owners, so they are for my own private copy only and must never go into a public repository; I must use official artwork from each brand's own press or brand-kit page and follow its terms; do not scrape images from other apps or sites for me. A fork of a public repo is public and cannot be made private, so my copy must be a NEW PRIVATE repository, not the fork.
+Then: (a) help me create an empty private GitHub repository (no README, no licence), clone the project, point origin at the private repository and push main there, then in Vercel disconnect the old repository and connect the private one (Settings, Git) and tell me when to click. (b) Tell me the folder to create, public/banks/, and the exact file names the app expects, which are listed in the README, step 10, and help me save the images I have under those names. Tell me that if the folder exists, a missing file shows as a broken image on that card. (c) Run git add -f public/banks, commit and push to the private repository only, never to a public one. (d) Wait for the Vercel deploy and ask me to confirm the logos show on the Accounts page.
+Before any push, show me the remote it will push to and check that it is my private repository.
 
 FINISH
 Give me a short summary: the live address, whether automatic tracking is working and which banks are taught, whether Gemini is set up, what I still need to do by hand, and where my secrets live (only Vercel's environment variables and my password manager, never in Git or chat). Remind me to back up JEEV_SECRET in a password manager.
@@ -325,6 +380,6 @@ Jeev's code is open source under the [MIT License](LICENSE). It is a free, non-c
 
 All bank, card-network, merchant and other company names and logos that appear in Jeev (including the merchant directory and any icons shown in the app) belong to their respective owners. They are used only to identify the bank, network or merchant a transaction came from. Jeev is not affiliated with, endorsed by or sponsored by any of them, and the MIT License does not cover these names and logos.
 
-This repository contains **no bank or card-network logo files**. In your copy, bank and merchant icons are fetched when needed from the brand's own website icon (through Google's favicon service), and card networks are shown as text. The folder `public/banks/` is ignored by git on purpose: if you run a private copy and want to add your own logo files there, the app uses them automatically, but please do not publish them.
+This repository contains **no bank or card-network logo files**. In your copy, bank and merchant icons are fetched when needed from the brand's own website icon (through Google's favicon service), and card networks are shown as text. The folder `public/banks/` is ignored by git on purpose: if you run a private copy and want to add your own logo files there, see [step 10](#10-optional-add-bank-and-card-logos). The app uses them automatically, but please do not publish them.
 
 If you own a name or logo shown here and want it changed or removed, please [open an issue](https://github.com/Shinvitiya/Jeev-Finance-Tracker/issues) and it will be removed promptly.
