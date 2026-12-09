@@ -3,10 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { newId } from '@/core/ids';
 import { removeAccount } from '@/core/new-account';
+import { withBudget, withoutBudget } from '@/core/new-budget';
 import { orderByIds } from '@/core/reorder';
 import { confirmTransaction } from '@/core/review';
 import { pageTransactions, type TransactionPage, type TransactionQuery } from '@/core/transaction-pages';
-import type { AccountRow, CategoryRow, Direction, TransactionRow } from '@/core/types';
+import type { AccountRow, BudgetCategoryRow, BudgetRow, CategoryRow, Direction, TransactionRow } from '@/core/types';
 import { DEFAULT_CATEGORIES } from '@/lib/categories';
 import { emptyFinanceData, type FinanceData } from '@/lib/finance-data';
 import { fromStored, loadData, readStored, saveChanges, toStored, type StoredData } from '@/local/store';
@@ -40,7 +41,10 @@ interface FinanceState extends FinanceData {
   deleteAccount: (id: string) => void;
   /** Puts the accounts in the given order: the first is at the back of the Wallet stack, the last in front. */
   reorderAccounts: (ids: string[]) => void;
-  /** Removes the demo accounts and transactions older installs were seeded with. */
+  /** Adds a budget, or replaces the one with the same id. Its category links are swapped for the given ones. */
+  saveBudget: (budget: BudgetRow, links: BudgetCategoryRow[]) => void;
+  /** Removes a budget and its category links. */
+  deleteBudget: (id: string) => void;
   /** Re-reads everything from IndexedDB, after the sync has changed it underneath the screens. */
   reloadFromStorage: () => Promise<void>;
   /**
@@ -146,6 +150,13 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     setData(current => current && { ...current, accounts: orderByIds(current.accounts, ids) });
   }, []);
 
+  const saveBudget = useCallback((budget: BudgetRow, links: BudgetCategoryRow[]) => {
+    setData(current => current && withBudget(current, budget, links));
+  }, []);
+
+  const deleteBudget = useCallback((id: string) => {
+    setData(current => current && withoutBudget(current, id));
+  }, []);
 
   const reloadFromStorage = useCallback(async () => {
     // Let any save in flight finish first, so the read includes the user's latest edit.
@@ -164,8 +175,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<FinanceState | null>(() => data && month && {
     ...data,
     transactions: [...data.transactions].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)),
-    categories: DEFAULT_CATEGORIES, month, setMonth, saveTransaction, deleteTransaction, confirmTransaction: confirm, addAccount, updateAccount, deleteAccount, reorderAccounts, reloadFromStorage, loadTransactions,
-  }, [data, month, saveTransaction, deleteTransaction, confirm, addAccount, updateAccount, deleteAccount, reorderAccounts, reloadFromStorage, loadTransactions]);
+    categories: DEFAULT_CATEGORIES, month, setMonth, saveTransaction, deleteTransaction, confirmTransaction: confirm, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget, reloadFromStorage, loadTransactions,
+  }, [data, month, saveTransaction, deleteTransaction, confirm, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget, reloadFromStorage, loadTransactions]);
 
   // The refs are only read inside callbacks and effects, never during render; the rule can't see that through `value`.
   // eslint-disable-next-line react-hooks/refs

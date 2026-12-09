@@ -25,7 +25,7 @@ const TAB_STEP = 50;
 export function TabBar() {
   const pathname = usePathname();
   // Full-screen forms get the whole viewport; they have their own close button.
-  if (pathname.startsWith('/transaction')) return null;
+  if (pathname.startsWith('/transaction') || pathname.startsWith('/budgets/')) return null;
   // The sign-in screen is shown to people who aren't in the app yet.
   if (pathname === '/sign-in') return null;
   return (

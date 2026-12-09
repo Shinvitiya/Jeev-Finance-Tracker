@@ -1,8 +1,10 @@
 'use client';
 
+import { Plus } from 'lucide-react';
+import Link from 'next/link';
 import { CategoryIcon } from '@/components/category-icon';
 import { useFinance } from '@/components/finance-provider';
-import { Card, EmptyState, Header, Money, Screen, SectionTitle } from '@/components/ui';
+import { Card, Header, Money, Screen, SectionTitle } from '@/components/ui';
 import { budgetProgress } from '@/core/summary';
 
 /** Thin progress bar with a tick showing how far through the month today is. */
@@ -29,7 +31,9 @@ export default function Budgets() {
 
   return (
     <Screen>
-      <Header title="Budgets" />
+      <Header title="Budgets" right={
+        <Link href="/budgets/new" aria-label="Add budget" className="flex size-8 items-center justify-center rounded-full bg-surface-alt text-ink hover:bg-line"><Plus size={16} /></Link>
+      } />
       <section className="mb-2">
         <p className="text-[13px] text-muted">Spent of all budgets</p>
         <p className="mt-1 flex items-baseline gap-2">
@@ -47,7 +51,7 @@ export default function Budgets() {
             const over = p.remainingMinor < 0;
             const ahead = !over && p.fraction > dayFraction + 0.1;
             return (
-              <div key={p.budget.id} className="py-4">
+              <Link key={p.budget.id} href={`/budgets/${p.budget.id}`} className="block py-4 transition-colors active:bg-surface-alt">
                 <div className="flex items-center gap-3">
                   <div className="flex -space-x-1">
                     {p.categoryIds.slice(0, 3).map(id => <span key={id} className="rounded-md ring-2 ring-surface"><CategoryIcon category={categories.find(c => c.id === id)} size={24} /></span>)}
@@ -62,11 +66,17 @@ export default function Budgets() {
                 <p className="mt-2 text-[12px] text-muted">
                   <Money minor={p.spentMinor} /> of <Money minor={p.budget.limit_minor} />{ahead ? ' · ahead of pace' : ''}
                 </p>
-              </div>
+              </Link>
             );
           })}
         </Card>
-      ) : <Card><EmptyState title="No budgets yet" body="Budgets become editable once data is saved to the server" /></Card>}
+      ) : (
+        <Card className="py-8 text-center">
+          <p className="text-[14px] font-medium">No budgets yet</p>
+          <p className="mx-auto mt-1 max-w-[17rem] text-[13px] text-muted">Set a limit for groceries, eating out or all your spending, and Jeev tracks it as you go.</p>
+          <Link href="/budgets/new" className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-ink px-4 text-[14px] font-medium text-background"><Plus size={16} />Add a budget</Link>
+        </Card>
+      )}
     </Screen>
   );
 }
