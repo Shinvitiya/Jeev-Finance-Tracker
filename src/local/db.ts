@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { OutboxEntry } from '@/core/outbox';
-import type { AccountRow, BudgetRow, TransactionRow } from '@/core/types';
+import type { AccountRow, BillRow, BudgetRow, IouRow, TransactionRow } from '@/core/types';
 
 /** An account as stored on the phone: the row plus its place in the Wallet stack (0 is at the back). */
 export type StoredAccount = AccountRow & { sort_order: number };
@@ -18,6 +18,8 @@ export class JeevDatabase extends Dexie {
   transactions!: EntityTable<TransactionRow, 'id'>;
   budgets!: EntityTable<BudgetRow, 'id'>;
   budget_categories!: EntityTable<StoredBudgetCategory, 'key'>;
+  ious!: EntityTable<IouRow, 'id'>;
+  bills!: EntityTable<BillRow, 'id'>;
   outbox!: EntityTable<OutboxEntry, 'key'>;
   meta!: EntityTable<MetaRecord, 'key'>;
 
@@ -31,6 +33,8 @@ export class JeevDatabase extends Dexie {
       outbox: 'key, queuedAt',
       meta: 'key',
     });
+    // Money owed and bills. Existing data is untouched; the new tables start empty.
+    this.version(2).stores({ ious: 'id', bills: 'id' });
   }
 }
 

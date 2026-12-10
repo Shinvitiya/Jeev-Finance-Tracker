@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import type { SyncTable } from '../../src/core/outbox';
 import { isSyncTable, pagePull, pickColumns, shouldApplyRemote, splitLinkKey } from '../../src/core/sync';
 
-const empty = (): Record<SyncTable, { rev: number }[]> => ({ accounts: [], transactions: [], budgets: [], budget_categories: [] });
+const empty = (): Record<SyncTable, { rev: number }[]> => ({ accounts: [], transactions: [], budgets: [], budget_categories: [], ious: [], bills: [] });
 const revs = (...list: number[]) => list.map(rev => ({ rev }));
 
 describe('pagePull', () => {

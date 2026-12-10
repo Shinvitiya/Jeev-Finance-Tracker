@@ -111,6 +111,51 @@ export const budgetCategories = pgTable('budget_categories', {
   index('budget_categories_user_rev').on(t.user_id, t.rev),
 ]);
 
+/** Money lent, borrowed or still owed by a client. Repayments are kept in `payments_json`, so a part-payment history syncs with its row. */
+export const ious = pgTable('ious', {
+  user_id: text('user_id').notNull(),
+  id: text('id').notNull(),
+  kind: text('kind').notNull(),
+  person: text('person').notNull(),
+  amount_minor: money('amount_minor').notNull(),
+  currency: text('currency').notNull().default('LKR'),
+  account_id: text('account_id'),
+  note: text('note'),
+  opened_at: stamp('opened_at').notNull(),
+  /** A calendar date (`YYYY-MM-DD`), not an instant. */
+  due_date: text('due_date'),
+  payments_json: text('payments_json').notNull().default('[]'),
+  created_at: stamp('created_at').notNull(),
+  ...sync,
+}, t => [
+  primaryKey({ columns: [t.user_id, t.id] }),
+  index('ious_user_rev').on(t.user_id, t.rev),
+]);
+
+/** Subscriptions and fixed runs of instalments. `total_payments` is null for one that carries on until ended. */
+export const bills = pgTable('bills', {
+  user_id: text('user_id').notNull(),
+  id: text('id').notNull(),
+  name: text('name').notNull(),
+  amount_minor: money('amount_minor').notNull(),
+  currency: text('currency').notNull().default('LKR'),
+  account_id: text('account_id'),
+  category_id: text('category_id'),
+  every_n: integer('every_n').notNull().default(1),
+  unit: text('unit').notNull(),
+  /** A calendar date (`YYYY-MM-DD`): the first payment. Later due dates are counted from it. */
+  start_date: text('start_date').notNull(),
+  total_payments: integer('total_payments'),
+  paid_count: integer('paid_count').notNull().default(0),
+  ended_at: stamp('ended_at'),
+  note: text('note'),
+  created_at: stamp('created_at').notNull(),
+  ...sync,
+}, t => [
+  primaryKey({ columns: [t.user_id, t.id] }),
+  index('bills_user_rev').on(t.user_id, t.rev),
+]);
+
 /**
  * Bank SMS posted by the iOS Shortcut, waiting for the phone to pick them up. The server parses each one into a
  * transaction row; the raw text is cleared once the phone has pulled the result, since it can hold card numbers and balances.
@@ -148,6 +193,13 @@ export const userSettings = pgTable('user_settings', {
   /** When merchants were last tidied, and the sync revision then: the next tidy only looks at transactions after it. */
   merchants_tidied_at: stamp('merchants_tidied_at'),
   merchants_tidied_rev: money('merchants_tidied_rev'),
+  updated_at: stamp('updated_at').notNull().default(sql`now()`),
+});
+
+/** Settings for the whole app rather than one person, such as whether new people may sign up. A missing row means the default. */
+export const appSettings = pgTable('app_settings', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
   updated_at: stamp('updated_at').notNull().default(sql`now()`),
 });
 

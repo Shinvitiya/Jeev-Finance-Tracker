@@ -1,6 +1,6 @@
 import type { SyncTable } from './outbox';
 
-export const SYNC_TABLES: readonly SyncTable[] = ['accounts', 'transactions', 'budgets', 'budget_categories'];
+export const SYNC_TABLES: readonly SyncTable[] = ['accounts', 'transactions', 'budgets', 'budget_categories', 'ious', 'bills'];
 
 /** One change in a push. An upsert carries the whole row; a delete carries only the row's key. */
 export interface PushChange {

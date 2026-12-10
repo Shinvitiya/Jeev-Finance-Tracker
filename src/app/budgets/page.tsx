@@ -3,6 +3,7 @@
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { CategoryIcon } from '@/components/category-icon';
+import { ComingUp } from '@/components/coming-up';
 import { useFinance } from '@/components/finance-provider';
 import { Card, Header, Money, Screen, SectionTitle } from '@/components/ui';
 import { budgetProgress } from '@/core/summary';
@@ -43,6 +44,8 @@ export default function Budgets() {
         <PaceBar fraction={totalSpent / Math.max(totalLimit, 1)} dayFraction={dayFraction} tone="bg-accent" />
         <p className="mt-2 text-[12px] text-subtle">Day {today.getDate()} of {daysInMonth}. The tick marks today</p>
       </section>
+
+      <ComingUp />
 
       <SectionTitle title="This month" />
       {progress.length ? (

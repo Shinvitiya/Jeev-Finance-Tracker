@@ -1,7 +1,9 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { billProblem, buildBill, endBill, markPaid, paymentTransaction, resumeBill, type BillInput } from '@/core/bills';
 import { newId } from '@/core/ids';
+import { buildIou, iouProblem, paidMinor, recordPayment, removePayment, type IouInput } from '@/core/ious';
 import { removeAccount } from '@/core/new-account';
 import { withBudget, withoutBudget } from '@/core/new-budget';
 import { orderByIds } from '@/core/reorder';
@@ -45,6 +47,21 @@ interface FinanceState extends FinanceData {
   saveBudget: (budget: BudgetRow, links: BudgetCategoryRow[]) => void;
   /** Removes a budget and its category links. */
   deleteBudget: (id: string) => void;
+  /** Adds money lent or borrowed, or replaces the one with this id. Does nothing if the details are invalid. */
+  saveIou: (input: IouInput, id?: string) => void;
+  /** Removes an IOU. Income it already created stays in Activity. */
+  deleteIou: (id: string) => void;
+  /** Records a full or part payment. With `countAsIncome` (a "to receive" IOU only) it also adds an income transaction. */
+  payIou: (id: string, payment: { amountMinor: number; accountId: string | null; countAsIncome: boolean }) => void;
+  /** Takes back a payment recorded by mistake, along with the income it added, if any. */
+  undoIouPayment: (id: string, index: number) => void;
+  /** Adds a subscription or instalment plan, or replaces the one with this id. Does nothing if the details are invalid. */
+  saveBill: (input: BillInput, id?: string) => void;
+  deleteBill: (id: string) => void;
+  /** Marks a bill's next payment paid, and optionally adds it to Activity as an expense. */
+  payBill: (id: string, payment: { accountId: string | null; addToActivity: boolean }) => void;
+  /** Stops a bill (cancelled), or starts it again. */
+  setBillEnded: (id: string, ended: boolean) => void;
   /** Re-reads everything from IndexedDB, after the sync has changed it underneath the screens. */
   reloadFromStorage: () => Promise<void>;
   /**
@@ -80,7 +97,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     }).catch(() => {
       // IndexedDB can be unavailable (some private modes). Run from memory rather than not at all.
       if (cancelled) return;
-      persisted.current = toStored({ accounts: [], transactions: [], budgets: [], budgetCategories: [] });
+      persisted.current = toStored(emptyFinanceData());
       setData(emptyFinanceData());
       setMonth(new Date());
     });
@@ -158,6 +175,83 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     setData(current => current && withoutBudget(current, id));
   }, []);
 
+  const saveIou = useCallback((input: IouInput, id?: string) => {
+    setData(current => {
+      if (!current) return current;
+      const existing = id ? current.ious.find(i => i.id === id) : undefined;
+      if (iouProblem(input, existing ? paidMinor(existing) : 0)) return current;
+      const row = buildIou(input, existing?.id ?? newId(), new Date().toISOString(), existing);
+      return { ...current, ious: existing ? current.ious.map(i => (i.id === row.id ? row : i)) : [row, ...current.ious] };
+    });
+  }, []);
+
+  const deleteIou = useCallback((id: string) => {
+    setData(current => current && { ...current, ious: current.ious.filter(i => i.id !== id) });
+  }, []);
+
+  const payIou = useCallback((id: string, payment: { amountMinor: number; accountId: string | null; countAsIncome: boolean }) => {
+    setData(current => {
+      const iou = current?.ious.find(i => i.id === id);
+      if (!current || !iou) return current;
+      const at = new Date().toISOString();
+      const bankName = current.accounts.find(a => a.id === payment.accountId)?.bank_name ?? null;
+      try {
+        const result = recordPayment(iou, { ...payment, at }, newId());
+        const transactions = result.transaction ? [{ ...result.transaction, bank_name: bankName }, ...current.transactions] : current.transactions;
+        return { ...current, ious: current.ious.map(i => (i.id === id ? result.iou : i)), transactions };
+      } catch { return current; }
+    });
+  }, []);
+
+  const undoIouPayment = useCallback((id: string, index: number) => {
+    setData(current => {
+      const iou = current?.ious.find(i => i.id === id);
+      if (!current || !iou) return current;
+      const result = removePayment(iou, index, new Date().toISOString());
+      return {
+        ...current,
+        ious: current.ious.map(i => (i.id === id ? result.iou : i)),
+        transactions: result.transactionId ? current.transactions.filter(t => t.id !== result.transactionId) : current.transactions,
+      };
+    });
+  }, []);
+
+  const saveBill = useCallback((input: BillInput, id?: string) => {
+    setData(current => {
+      if (!current) return current;
+      const existing = id ? current.bills.find(b => b.id === id) : undefined;
+      if (billProblem(input, existing?.paid_count ?? 0)) return current;
+      const row = buildBill(input, existing?.id ?? newId(), new Date().toISOString(), existing);
+      return { ...current, bills: existing ? current.bills.map(b => (b.id === row.id ? row : b)) : [row, ...current.bills] };
+    });
+  }, []);
+
+  const deleteBill = useCallback((id: string) => {
+    setData(current => current && { ...current, bills: current.bills.filter(b => b.id !== id) });
+  }, []);
+
+  const payBill = useCallback((id: string, payment: { accountId: string | null; addToActivity: boolean }) => {
+    setData(current => {
+      const bill = current?.bills.find(b => b.id === id);
+      if (!current || !bill) return current;
+      const now = new Date().toISOString();
+      try {
+        const paid = markPaid(bill, now);
+        const bankName = current.accounts.find(a => a.id === payment.accountId)?.bank_name ?? null;
+        const transactions = payment.addToActivity ? [paymentTransaction(bill, { id: newId(), accountId: payment.accountId, at: now, bankName }), ...current.transactions] : current.transactions;
+        return { ...current, bills: current.bills.map(b => (b.id === id ? paid : b)), transactions };
+      } catch { return current; }
+    });
+  }, []);
+
+  const setBillEnded = useCallback((id: string, ended: boolean) => {
+    setData(current => current && {
+      ...current,
+      bills: current.bills.map(b => (b.id === id ? (ended ? endBill(b, new Date().toISOString()) : resumeBill(b, new Date().toISOString())) : b)),
+    });
+  }, []);
+
+
   const reloadFromStorage = useCallback(async () => {
     // Let any save in flight finish first, so the read includes the user's latest edit.
     await saving.current;
@@ -175,8 +269,9 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<FinanceState | null>(() => data && month && {
     ...data,
     transactions: [...data.transactions].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)),
-    categories: DEFAULT_CATEGORIES, month, setMonth, saveTransaction, deleteTransaction, confirmTransaction: confirm, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget, reloadFromStorage, loadTransactions,
-  }, [data, month, saveTransaction, deleteTransaction, confirm, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget, reloadFromStorage, loadTransactions]);
+    categories: DEFAULT_CATEGORIES, month, setMonth, saveTransaction, deleteTransaction, confirmTransaction: confirm, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget,
+    saveIou, deleteIou, payIou, undoIouPayment, saveBill, deleteBill, payBill, setBillEnded, reloadFromStorage, loadTransactions,
+  }, [data, month, saveTransaction, deleteTransaction, confirm, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget, saveIou, deleteIou, payIou, undoIouPayment, saveBill, deleteBill, payBill, setBillEnded, reloadFromStorage, loadTransactions]);
 
   // The refs are only read inside callbacks and effects, never during render; the rule can't see that through `value`.
   // eslint-disable-next-line react-hooks/refs

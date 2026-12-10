@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth/client';
 
 const field = 'h-11 w-full rounded-lg border border-line bg-surface px-4 text-[16px] text-ink outline-none transition-colors placeholder:text-subtle focus:border-muted';
@@ -29,7 +29,18 @@ export default function SignIn() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const signingIn = mode === 'sign-in';
+  // Sign-up is open unless the owner turned it off. Assumed open until the server says otherwise, since a fresh install needs it.
+  const [signUpOpen, setSignUpOpen] = useState(true);
+  const signingIn = mode === 'sign-in' || !signUpOpen;
+
+  useEffect(() => {
+    let live = true;
+    fetch('/api/settings/signups', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then((body: { allowed?: boolean } | null) => { if (live && body?.allowed === false) setSignUpOpen(false); })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, []);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -88,11 +99,13 @@ export default function SignIn() {
         </button>
       </form>
 
-      <div className="mt-8 text-[14px] text-muted">
-        <Swap show={signingIn} other={<p className="text-center">Already have an account?{' '}{switchButton('Sign in')}</p>}>
-          <p className="text-center">New user?{' '}{switchButton('Sign up')}</p>
-        </Swap>
-      </div>
+      {signUpOpen ? (
+        <div className="mt-8 text-[14px] text-muted">
+          <Swap show={signingIn} other={<p className="text-center">Already have an account?{' '}{switchButton('Sign in')}</p>}>
+            <p className="text-center">New user?{' '}{switchButton('Sign up')}</p>
+          </Swap>
+        </div>
+      ) : null}
     </main>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, Cloud, GraduationCap, Loader2, LogOut, MessageSquareText, Sparkles, SquarePlus, Tags, Wallet, WandSparkles, type LucideIcon } from 'lucide-react';
+import { ChevronRight, Cloud, GraduationCap, HandCoins, Loader2, LogOut, MessageSquareText, Repeat, Sparkles, SquarePlus, Tags, UserPlus, Wallet, WandSparkles, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Card, Header, Screen, SectionTitle } from '@/components/ui';
@@ -89,6 +89,44 @@ function TidyRow() {
   );
 }
 
+/** Whether other people may create an account. On by default; the owner turns it off once their own account exists. */
+function SignupsRow() {
+  const [allowed, setAllowed] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    void fetch('/api/settings/signups', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).then(b => setAllowed(b ? !!b.allowed : null)).catch(() => undefined);
+  }, []);
+
+  async function toggle() {
+    if (allowed == null || busy) return;
+    setBusy(true); setError(null);
+    try {
+      const res = await fetch('/api/settings/signups', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ allowed: !allowed }) });
+      if (res.ok) setAllowed(!allowed);
+      else setError(res.status === 503 ? 'The database needs its latest migration first.' : `Could not save. The server answered ${res.status}.`);
+    } catch { setError('Could not reach the server. Check your connection.'); }
+    setBusy(false);
+  }
+
+  return (
+    <div className="py-3">
+      <button type="button" role="switch" aria-checked={allowed ?? false} disabled={allowed == null || busy} onClick={() => void toggle()} className="flex w-full items-center gap-3 text-left disabled:opacity-50">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-alt"><UserPlus size={16} className="text-muted" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[14px]">Allow new sign-ups</span>
+          <span className="block text-[12px] text-muted">{allowed === false ? 'Off. The sign-up option is hidden and no one else can create an account' : 'Turn this off once you have your account, to keep Jeev just for you'}</span>
+        </span>
+        <span aria-hidden className={`flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors ${allowed ? 'bg-accent' : 'bg-surface-alt'}`}>
+          <span className={`size-5 rounded-full bg-white transition-transform ${allowed ? 'translate-x-4' : ''}`} />
+        </span>
+      </button>
+      {error ? <p role="alert" className="mt-2 text-[12px] text-expense">{error}</p> : null}
+    </div>
+  );
+}
+
 export default function Settings() {
   const { status, email, syncNow, signOut } = useSync();
   // Only in a phone's browser, and gone once Jeev is installed (or marked as added), so it is not a permanent button.
@@ -102,6 +140,7 @@ export default function Settings() {
         {status === 'signed-out'
           ? <Row icon={Cloud} title="Sign in" body={SYNC_BODY[status]} href="/sign-in" />
           : <Row icon={Cloud} title={email ?? 'Signed in'} body={SYNC_BODY[status]} onClick={syncNow} />}
+        {status === 'signed-out' ? null : <SignupsRow />}
         {status === 'signed-out' ? null
           : <Row icon={LogOut} title="Sign out" body="Your data stays on this device" onClick={() => void signOut()} />}
       </Card>
@@ -118,6 +157,8 @@ export default function Settings() {
       <SectionTitle title="Money" />
       <Card className="mb-4 divide-y divide-line py-0">
         <Row icon={Wallet} title="Accounts" body="Banks, cards and cash" href="/accounts" />
+        <Row icon={HandCoins} title="Owed" body="Money you lent, borrowed or are waiting to be paid" href="/owed" />
+        <Row icon={Repeat} title="Recurring" body="Subscriptions and instalment plans" href="/recurring" />
         <Row icon={Tags} title="Merchants" body="Fix a merchant's name, category or logo" href="/settings/merchants" />
       </Card>
 

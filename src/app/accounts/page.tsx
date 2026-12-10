@@ -105,8 +105,8 @@ function AccountDetails({ display }: { display: AccountDisplay }) {
  * and shows its details; the rest drop away until you tap Done.
  */
 export default function Accounts() {
-  const { accounts, transactions, reorderAccounts } = useFinance();
-  const displays = accountDisplays(accounts, transactions);
+  const { accounts, transactions, ious, reorderAccounts } = useFinance();
+  const displays = accountDisplays(accounts, transactions, ious);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = displays.find(d => d.account.id === selectedId) ?? null;
   const count = displays.length;

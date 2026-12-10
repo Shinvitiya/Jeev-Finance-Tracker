@@ -13,9 +13,9 @@ import { monthSummary } from '@/core/summary';
 import { accountDisplays } from '@/lib/balances';
 
 export default function Home() {
-  const { accounts, categories, transactions, month, setMonth } = useFinance();
+  const { accounts, categories, transactions, ious, month, setMonth } = useFinance();
   const summary = monthSummary(transactions, categories, month);
-  const displays = accountDisplays(accounts, transactions);
+  const displays = accountDisplays(accounts, transactions, ious);
   const bars = dailyBars(month, summary.dailyFlow);
   const daysSoFar = bars.filter(b => !b.future).length;
   const perDay = daysSoFar ? Math.round(summary.netSpendMinor / daysSoFar) : 0;

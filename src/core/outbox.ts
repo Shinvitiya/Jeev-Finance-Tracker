@@ -33,7 +33,7 @@ export function diffRows<T>(prev: readonly T[], next: readonly T[], keyOf: (row:
   return { upserts, deletes };
 }
 
-export type SyncTable = 'accounts' | 'transactions' | 'budgets' | 'budget_categories';
+export type SyncTable = 'accounts' | 'transactions' | 'budgets' | 'budget_categories' | 'ious' | 'bills';
 
 /** One pending change waiting to be sent to the server. There is at most one per row: a later change replaces an earlier one. */
 export interface OutboxEntry {

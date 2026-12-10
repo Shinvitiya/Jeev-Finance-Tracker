@@ -9,6 +9,8 @@ const TABLES = {
   transactions: schema.transactions,
   budgets: schema.budgets,
   budget_categories: schema.budgetCategories,
+  ious: schema.ious,
+  bills: schema.bills,
 } as const;
 
 /** Columns the server owns. A push can't set them. */

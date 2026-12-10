@@ -83,6 +83,63 @@ export interface BudgetRow {
 
 export interface BudgetCategoryRow { budget_id: string; category_id: string }
 
+/** `lent`: someone owes you (a friend, or a client yet to pay). `borrowed`: you owe someone. */
+export type IouKind = 'lent' | 'borrowed';
+
+/** One repayment against an IOU. Kept inside the IOU row (as JSON) so a part-payment history syncs with it. */
+export interface IouPayment {
+  amount_minor: number;
+  at: string;
+  /** The account the money went into (lent) or came out of (borrowed). */
+  account_id: string | null;
+  /** The income transaction this payment created, when it was counted as income. Its balance effect comes from that transaction. */
+  transaction_id: string | null;
+}
+
+/** Money lent to, or borrowed from, someone, or money a client still owes. Not income or spending until it is counted as such. */
+export interface IouRow {
+  id: string;
+  kind: IouKind;
+  person: string;
+  amount_minor: number;
+  currency: string;
+  /** The account the money left (lent) or arrived in (borrowed). Null for money that never moved through an account yet. */
+  account_id: string | null;
+  note: string | null;
+  opened_at: string;
+  /** Local calendar date, `YYYY-MM-DD`. */
+  due_date: string | null;
+  payments_json: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export type BillUnit = 'week' | 'month' | 'year';
+
+/**
+ * A subscription or a fixed run of instalments. It pays `amount_minor` every `every_n` `unit`s starting on `start_date`;
+ * `total_payments` null means it carries on until ended, a number means it stops after that many payments.
+ */
+export interface BillRow {
+  id: string;
+  name: string;
+  amount_minor: number;
+  currency: string;
+  account_id: string | null;
+  category_id: string | null;
+  every_n: number;
+  unit: BillUnit;
+  /** Local calendar date of the first payment, `YYYY-MM-DD`. Every later due date is counted from it. */
+  start_date: string;
+  total_payments: number | null;
+  /** Payments marked paid so far. The next due date is the one after these. */
+  paid_count: number;
+  ended_at: string | null;
+  note: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface MerchantRuleRow {
   id: string;
   match_type: 'contains' | 'equals';

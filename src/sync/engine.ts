@@ -79,7 +79,7 @@ interface PullBody { rows: Record<SyncTable, (Stored & { rev: number; deleted_at
 async function applyPage(body: PullBody): Promise<number> {
   const db = localDb();
   let changed = 0;
-  await db.transaction('rw', [db.accounts, db.transactions, db.budgets, db.budget_categories, db.outbox, db.meta], async () => {
+  await db.transaction('rw', [db.accounts, db.transactions, db.budgets, db.budget_categories, db.ious, db.bills, db.outbox, db.meta], async () => {
     for (const name of SYNC_TABLES) {
       const table = tableFor(name);
       for (const remote of body.rows[name] ?? []) {
@@ -131,9 +131,9 @@ export async function claimOwner(userId: string): Promise<boolean> {
   const db = localDb();
   const owner = (await db.meta.get(OWNER))?.value;
   if (owner === userId) return false;
-  await db.transaction('rw', [db.accounts, db.transactions, db.budgets, db.budget_categories, db.outbox, db.meta], async () => {
+  await db.transaction('rw', [db.accounts, db.transactions, db.budgets, db.budget_categories, db.ious, db.bills, db.outbox, db.meta], async () => {
     if (owner) {
-      await Promise.all([db.accounts.clear(), db.transactions.clear(), db.budgets.clear(), db.budget_categories.clear(), db.outbox.clear()]);
+      await Promise.all([db.accounts.clear(), db.transactions.clear(), db.budgets.clear(), db.budget_categories.clear(), db.ious.clear(), db.bills.clear(), db.outbox.clear()]);
       await db.meta.delete(CURSOR);
     }
     await db.meta.put({ key: OWNER, value: userId });

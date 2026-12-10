@@ -1,5 +1,5 @@
 import { diffRows, outboxEntries, type OutboxEntry, type RowDiff } from '@/core/outbox';
-import type { BudgetRow, TransactionRow } from '@/core/types';
+import type { BillRow, BudgetRow, IouRow, TransactionRow } from '@/core/types';
 import type { FinanceData } from '@/lib/finance-data';
 import { localDb, type StoredAccount, type StoredBudgetCategory } from './db';
 
@@ -9,6 +9,8 @@ export interface StoredData {
   transactions: TransactionRow[];
   budgets: BudgetRow[];
   budget_categories: StoredBudgetCategory[];
+  ious: IouRow[];
+  bills: BillRow[];
 }
 
 /** Fired on `window` after a change has been queued in the outbox. */
@@ -27,6 +29,8 @@ export function toStored(data: FinanceData): StoredData {
     transactions: data.transactions,
     budgets: data.budgets,
     budget_categories: data.budgetCategories.map(link => ({ key: linkKey(link.budget_id, link.category_id), ...link })),
+    ious: data.ious,
+    bills: data.bills,
   };
 }
 
@@ -41,16 +45,18 @@ export function fromStored(stored: StoredData): FinanceData {
     transactions: stored.transactions,
     budgets: stored.budgets,
     budgetCategories: stored.budget_categories.map(({ budget_id, category_id }) => ({ budget_id, category_id })),
+    ious: stored.ious,
+    bills: stored.bills,
   };
 }
 
 /** Reads the whole working copy. */
 export async function readStored(): Promise<StoredData> {
   const db = localDb();
-  const [accounts, transactions, budgets, budget_categories] = await Promise.all([
-    db.accounts.toArray(), db.transactions.toArray(), db.budgets.toArray(), db.budget_categories.toArray(),
+  const [accounts, transactions, budgets, budget_categories, ious, bills] = await Promise.all([
+    db.accounts.toArray(), db.transactions.toArray(), db.budgets.toArray(), db.budget_categories.toArray(), db.ious.toArray(), db.bills.toArray(),
   ]);
-  return { accounts, transactions, budgets, budget_categories };
+  return { accounts, transactions, budgets, budget_categories, ious, bills };
 }
 
 /**
@@ -67,11 +73,13 @@ export async function loadData(fallback: () => FinanceData): Promise<StoredData>
       if (raw) initial = JSON.parse(raw) as FinanceData;
     } catch { initial = null; }
     const stored = toStored(initial ?? fallback());
-    await db.transaction('rw', [db.accounts, db.transactions, db.budgets, db.budget_categories, db.meta], async () => {
+    await db.transaction('rw', [db.accounts, db.transactions, db.budgets, db.budget_categories, db.ious, db.bills, db.meta], async () => {
       await db.accounts.bulkPut(stored.accounts);
       await db.transactions.bulkPut(stored.transactions);
       await db.budgets.bulkPut(stored.budgets);
       await db.budget_categories.bulkPut(stored.budget_categories);
+      await db.ious.bulkPut(stored.ious);
+      await db.bills.bulkPut(stored.bills);
       await db.meta.put({ key: SEEDED, value: new Date().toISOString() });
     });
     try { localStorage.removeItem(LEGACY_KEY); } catch { /* storage may be unavailable */ }
@@ -92,11 +100,15 @@ export async function saveChanges(prev: StoredData, next: FinanceData): Promise<
   const transactions = diffRows(prev.transactions, to.transactions, idOf);
   const budgets = diffRows(prev.budgets, to.budgets, idOf);
   const links = diffRows(prev.budget_categories, to.budget_categories, keyOfLink);
+  const ious = diffRows(prev.ious, to.ious, idOf);
+  const bills = diffRows(prev.bills, to.bills, idOf);
   const entries: OutboxEntry[] = [
     ...outboxEntries('accounts', accounts, idOf, queuedAt),
     ...outboxEntries('transactions', transactions, idOf, queuedAt),
     ...outboxEntries('budgets', budgets, idOf, queuedAt),
     ...outboxEntries('budget_categories', links, keyOfLink, queuedAt),
+    ...outboxEntries('ious', ious, idOf, queuedAt),
+    ...outboxEntries('bills', bills, idOf, queuedAt),
   ];
   if (!entries.length) return to;
 
@@ -107,11 +119,13 @@ export async function saveChanges(prev: StoredData, next: FinanceData): Promise<
     if (diff.upserts.length) await table.bulkPut(diff.upserts);
     if (diff.deletes.length) await table.bulkDelete(diff.deletes);
   };
-  await db.transaction('rw', [db.accounts, db.transactions, db.budgets, db.budget_categories, db.outbox], async () => {
+  await db.transaction('rw', [db.accounts, db.transactions, db.budgets, db.budget_categories, db.ious, db.bills, db.outbox], async () => {
     await apply(db.accounts, accounts);
     await apply(db.transactions, transactions);
     await apply(db.budgets, budgets);
     await apply(db.budget_categories, links);
+    await apply(db.ious, ious);
+    await apply(db.bills, bills);
     await db.outbox.bulkPut(entries);
   });
   // Tells the sync there is something to send.
