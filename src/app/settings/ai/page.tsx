@@ -3,6 +3,7 @@
 import { Check, ChevronLeft, ClipboardPaste, ExternalLink, Eye, EyeOff, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useConfirm } from '@/components/confirm-dialog';
 import { Card, Header, Screen, SectionTitle } from '@/components/ui';
 import { useSync } from '@/sync/sync-provider';
 
@@ -22,6 +23,7 @@ const USES = [
 
 export default function AiSettings() {
   const { status: signIn } = useSync();
+  const { confirm, dialog } = useConfirm();
   const [status, setStatus] = useState<Status | null>(null);
   const [key, setKey] = useState('');
   const [visible, setVisible] = useState(false);
@@ -46,8 +48,11 @@ export default function AiSettings() {
     setBusy(false);
   }
 
+  function askRemove() {
+    confirm({ title: 'Remove the saved key?', body: 'Jeev will stop using Gemini until you add one again.', confirmLabel: 'Remove', destructive: true, onConfirm: () => void remove() });
+  }
+
   async function remove() {
-    if (!window.confirm('Remove the saved key? Jeev will stop using Gemini until you add one again.')) return;
     setBusy(true); setNote(null);
     try { await fetch('/api/settings/gemini', { method: 'DELETE' }); setStatus({ configured: false, hint: null }); setNote({ tone: 'ok', text: 'Key removed.' }); }
     catch { setNote({ tone: 'error', text: 'Could not remove it. Check your connection.' }); }
@@ -61,6 +66,7 @@ export default function AiSettings() {
   const connected = status?.configured === true;
   return (
     <Screen>
+      {dialog}
       <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-[13px] text-muted"><ChevronLeft size={16} />Settings</Link>
       <Header title="AI help" />
 
@@ -82,7 +88,7 @@ export default function AiSettings() {
             {connected ? (
               <div className="mt-4 flex items-center justify-between rounded-lg border border-line bg-surface px-3 py-2.5">
                 <span className="font-mono text-[13px] text-muted">•••• •••• •••• {status?.hint}</span>
-                <button type="button" disabled={busy} onClick={() => void remove()} className="text-[13px] font-medium text-expense disabled:opacity-50">Remove</button>
+                <button type="button" disabled={busy} onClick={askRemove} className="text-[13px] font-medium text-expense disabled:opacity-50">Remove</button>
               </div>
             ) : null}
           </Card>

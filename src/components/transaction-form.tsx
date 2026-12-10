@@ -9,6 +9,7 @@ import { CategoryIcon } from './category-icon';
 import { useFinance } from './finance-provider';
 import { useSwipeToClose } from './swipe-to-close';
 import { TabLink } from './tab-history';
+import { useConfirm } from './confirm-dialog';
 import { Screen } from './ui';
 
 type Mode = Direction | 'card_payment';
@@ -39,6 +40,7 @@ const inputClass = 'mb-5 w-full rounded-lg border border-line bg-surface px-3 py
 export function TransactionForm({ existing }: { existing?: TransactionRow }) {
   const router = useRouter();
   const { accounts, categories, saveTransaction, deleteTransaction } = useFinance();
+  const { confirm, dialog } = useConfirm();
   const [mode, setMode] = useState<Mode>(existing ? (existing.direction === 'transfer' && existing.transfer_account_id ? 'card_payment' : existing.direction) : 'expense');
   // A charge in another currency (like USD) is shown without an amount: the person enters what the bank took in rupees.
   const foreign = existing && existing.currency !== 'LKR' ? existing : null;
@@ -74,14 +76,16 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
   }
 
   function remove() {
-    if (existing && window.confirm('Delete this transaction? This cannot be undone.')) {
-      deleteTransaction(existing.id);
-      router.back();
-    }
+    if (!existing) return;
+    confirm({
+      title: 'Delete this transaction?', body: 'This cannot be undone.', confirmLabel: 'Delete', destructive: true,
+      onConfirm: () => { deleteTransaction(existing.id); router.back(); },
+    });
   }
 
   return (
     <Screen>
+      {dialog}
       {/* Grab handle, as on iOS sheets: says the sheet can be swiped down. */}
       <div aria-hidden className="mx-auto -mt-1 mb-2 h-[5px] w-9 rounded-full bg-subtle/50" />
       <header className="mb-5 flex h-11 items-center justify-between">

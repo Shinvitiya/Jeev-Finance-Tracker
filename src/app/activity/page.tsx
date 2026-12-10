@@ -3,6 +3,7 @@
 import { Search } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { useConfirm } from '@/components/confirm-dialog';
 import { useFinance } from '@/components/finance-provider';
 import { Card, EmptyState, Header, Screen, TransactionItem } from '@/components/ui';
 import { useTransactionPages } from '@/components/use-transaction-pages';
@@ -19,14 +20,16 @@ const FILTERS: { value: Filter; label: string }[] = [
 /** One-tap review for an imported transaction: confirm it as it is, fix it (needed when no account was matched), or dismiss it. */
 function ReviewActions({ id, confirmable }: { id: string; confirmable: boolean }) {
   const { confirmTransaction, deleteTransaction } = useFinance();
+  const { confirm, dialog } = useConfirm();
   const button = 'h-8 rounded-lg px-3 text-[13px] font-medium transition-colors';
   return (
     <div className="mb-1 flex items-center gap-2 pb-1 pl-9">
+      {dialog}
       {confirmable
         ? <button type="button" onClick={() => confirmTransaction(id)} className={`${button} bg-accent text-accent-ink`}>Confirm</button>
         : <Link href={`/transaction/${id}`} className={`${button} flex items-center bg-accent text-accent-ink`}>Choose account</Link>}
       {confirmable ? <Link href={`/transaction/${id}`} className={`${button} flex items-center bg-surface-alt text-ink`}>Edit</Link> : null}
-      <button type="button" onClick={() => { if (window.confirm('Dismiss this transaction? It will be deleted.')) deleteTransaction(id); }}
+      <button type="button" onClick={() => confirm({ title: 'Dismiss this transaction?', body: 'It will be deleted.', confirmLabel: 'Dismiss', destructive: true, onConfirm: () => deleteTransaction(id) })}
         className={`${button} ml-auto text-muted hover:text-expense`}>Dismiss</button>
     </div>
   );

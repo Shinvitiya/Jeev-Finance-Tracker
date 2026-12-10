@@ -3,6 +3,7 @@
 import { Check, ChevronLeft, CirclePlay, ChevronRight, Copy, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useConfirm } from '@/components/confirm-dialog';
 import { Card, Header, Screen } from '@/components/ui';
 import { formatMoney } from '@/core/money';
 import { smsOccurredAt } from '@/core/sms-ingest';
@@ -98,6 +99,7 @@ function Tester() {
 
 export default function AutomaticTracking() {
   const { status } = useSync();
+  const { confirm, dialog } = useConfirm();
   const [tokens, setTokens] = useState<TokenInfo[]>([]);
   const [fresh, setFresh] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -128,14 +130,18 @@ export default function AutomaticTracking() {
     } catch { setError('Could not create a token. Check your connection.'); }
   }
 
+  function askRevoke(id: string) {
+    confirm({ title: 'Revoke this token?', body: 'The Shortcut using it will stop working.', confirmLabel: 'Revoke', destructive: true, onConfirm: () => void revoke(id) });
+  }
+
   async function revoke(id: string) {
-    if (!window.confirm('Revoke this token? The Shortcut using it will stop working.')) return;
     try { await fetch(`/api/sms/tokens?id=${encodeURIComponent(id)}`, { method: 'DELETE' }); await load(); }
     catch { setError('Could not revoke. Check your connection.'); }
   }
 
   return (
     <Screen>
+      {dialog}
       <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-[13px] text-muted"><ChevronLeft size={16} />Settings</Link>
       <Header title="Set up automatic tracking" />
       <p className="px-1 text-[13px] leading-relaxed text-muted">
@@ -161,7 +167,7 @@ export default function AutomaticTracking() {
                       {token.last_used_at ? `Last used ${new Date(token.last_used_at).toLocaleString()}` : 'Not used yet'}
                     </span>
                   </span>
-                  <button type="button" aria-label="Revoke token" onClick={() => void revoke(token.id)} className="text-muted"><Trash2 size={16} /></button>
+                  <button type="button" aria-label="Revoke token" onClick={() => askRevoke(token.id)} className="text-muted"><Trash2 size={16} /></button>
                 </li>
               ))}
             </ul>

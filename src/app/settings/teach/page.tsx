@@ -3,6 +3,7 @@
 import { ChevronLeft, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { useConfirm } from '@/components/confirm-dialog';
 import { Card, Header, Screen, SectionTitle } from '@/components/ui';
 import { useSync } from '@/sync/sync-provider';
 
@@ -13,6 +14,7 @@ const input = 'mb-3 h-11 w-full rounded-lg border border-line bg-surface px-3 te
 
 export default function Teach() {
   const { status } = useSync();
+  const { confirm, dialog } = useConfirm();
   const [templates, setTemplates] = useState<Template[]>([]);
   const [unreadable, setUnreadable] = useState<Unreadable[]>([]);
   const [sample, setSample] = useState('');
@@ -67,13 +69,17 @@ export default function Teach() {
     setBusy(false);
   }
 
+  function askRemove(id: string) {
+    confirm({ title: 'Forget this format?', body: 'Messages like it will no longer be read automatically.', confirmLabel: 'Forget', destructive: true, onConfirm: () => void remove(id) });
+  }
+
   async function remove(id: string) {
-    if (!window.confirm('Forget this format?')) return;
     try { await fetch(`/api/sms/teach?id=${encodeURIComponent(id)}`, { method: 'DELETE' }); await load(); } catch { setNote('Could not remove it.'); }
   }
 
   return (
     <Screen>
+      {dialog}
       <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-[13px] text-muted"><ChevronLeft size={16} />Settings</Link>
       <Header title="Teach Jeev a message" />
       <p className="mb-2 px-1 text-[13px] leading-relaxed text-muted">
@@ -130,7 +136,7 @@ export default function Teach() {
                   <span className="block text-[13px]">{t.bank} · {t.direction} · {t.currency}</span>
                   <span className="line-clamp-1 text-[12px] text-muted">{t.sample}</span>
                 </span>
-                <button type="button" aria-label="Forget this format" onClick={() => void remove(t.id)} className="text-muted"><Trash2 size={16} /></button>
+                <button type="button" aria-label="Forget this format" onClick={() => askRemove(t.id)} className="text-muted"><Trash2 size={16} /></button>
               </div>
             ))}
           </Card>

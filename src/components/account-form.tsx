@@ -12,6 +12,7 @@ import { BankPicker, OTHER_BANK } from './bank-picker';
 import { useFinance } from './finance-provider';
 import { CardNetworkBadge } from './logos';
 import { useSwipeToClose } from './swipe-to-close';
+import { useConfirm } from './confirm-dialog';
 import { Screen } from './ui';
 
 const TYPES: { value: AccountType; label: string; name: string }[] = [
@@ -41,6 +42,7 @@ const inputClass = 'mb-5 w-full rounded-lg border border-line bg-surface px-3 py
 export function AccountForm({ existing }: { existing?: AccountRow }) {
   const router = useRouter();
   const { accounts, transactions, addAccount, updateAccount, deleteAccount } = useFinance();
+  const { confirm, dialog } = useConfirm();
   const initial = existing ? accountToInput(existing) : null;
   const [type, setType] = useState<AccountType>(initial?.type ?? 'savings');
   const [name, setName] = useState(initial?.name ?? '');
@@ -77,14 +79,16 @@ export function AccountForm({ existing }: { existing?: AccountRow }) {
   function remove() {
     if (!existing) return;
     const count = transactions.filter(t => t.account_id === existing.id || t.transfer_account_id === existing.id).length;
-    const keeps = count ? ` Its ${count} transaction${count === 1 ? '' : 's'} will stay in your history without an account.` : '';
-    if (!window.confirm(`Delete ${existing.name}?${keeps} This cannot be undone.`)) return;
-    deleteAccount(existing.id);
-    router.back();
+    const keeps = count ? `Its ${count} transaction${count === 1 ? '' : 's'} will stay in your history without an account. ` : '';
+    confirm({
+      title: `Delete ${existing.name}?`, body: `${keeps}This cannot be undone.`, confirmLabel: 'Delete', destructive: true,
+      onConfirm: () => { deleteAccount(existing.id); router.back(); },
+    });
   }
 
   return (
     <Screen>
+      {dialog}
       {/* Grab handle, as on iOS sheets: says the sheet can be swiped down. */}
       <div aria-hidden className="mx-auto -mt-1 mb-2 h-[5px] w-9 rounded-full bg-subtle/50" />
       <header className="mb-5 flex h-11 items-center justify-between">

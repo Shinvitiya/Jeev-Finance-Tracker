@@ -10,6 +10,7 @@ import { CategoryIcon } from './category-icon';
 import { useFinance } from './finance-provider';
 import { useSwipeToClose } from './swipe-to-close';
 import { TabLink } from './tab-history';
+import { useConfirm } from './confirm-dialog';
 import { Screen } from './ui';
 
 const REPEATS: { value: BudgetRecurrence; label: string }[] = [
@@ -34,6 +35,7 @@ const inputClass = 'mb-5 w-full rounded-lg border border-line bg-surface px-3 py
 export function BudgetForm({ existing }: { existing?: BudgetRow }) {
   const router = useRouter();
   const { budgetCategories, categories, saveBudget, deleteBudget } = useFinance();
+  const { confirm, dialog } = useConfirm();
   const [name, setName] = useState(existing?.name ?? '');
   const [limit, setLimit] = useState(existing ? (existing.limit_minor / 100).toFixed(2) : '');
   const [recurrence, setRecurrence] = useState<BudgetRecurrence>(existing?.recurrence ?? 'monthly');
@@ -58,14 +60,16 @@ export function BudgetForm({ existing }: { existing?: BudgetRow }) {
   }
 
   function remove() {
-    if (existing && window.confirm('Delete this budget? Your transactions are not affected.')) {
-      deleteBudget(existing.id);
-      router.back();
-    }
+    if (!existing) return;
+    confirm({
+      title: 'Delete this budget?', body: 'Your transactions are not affected.', confirmLabel: 'Delete', destructive: true,
+      onConfirm: () => { deleteBudget(existing.id); router.back(); },
+    });
   }
 
   return (
     <Screen>
+      {dialog}
       {/* Grab handle, as on iOS sheets: says the sheet can be swiped down. */}
       <div aria-hidden className="mx-auto -mt-1 mb-2 h-[5px] w-9 rounded-full bg-subtle/50" />
       <header className="mb-5 flex h-11 items-center justify-between">
