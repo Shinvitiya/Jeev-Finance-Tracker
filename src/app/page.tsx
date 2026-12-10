@@ -1,8 +1,8 @@
 'use client';
 
 import { ChevronRight } from 'lucide-react';
-import Link from 'next/link';
 import { categoryColor, CategoryIcon } from '@/components/category-icon';
+import { ChartCarousel } from '@/components/chart-carousel';
 import { useFinance } from '@/components/finance-provider';
 import { dailyBars, SpendingChart } from '@/components/spending-chart';
 import { CardThumbnail } from '@/components/logos';
@@ -19,6 +19,8 @@ export default function Home() {
   const bars = dailyBars(month, summary.dailyFlow);
   const daysSoFar = bars.filter(b => !b.future).length;
   const perDay = daysSoFar ? Math.round(summary.netSpendMinor / daysSoFar) : 0;
+  const incomeBars = dailyBars(month, summary.dailyFlow, new Date(), 'incomeMinor');
+  const incomePerDay = daysSoFar ? Math.round(summary.incomeMinor / daysSoFar) : 0;
   const topCategories = summary.byCategory.slice(0, 4);
   const cardDebt = displays.reduce((total, d) => total + (d.owedMinor ?? 0), 0);
   const accountName = (id: string | null) => accounts.find(a => a.id === id)?.name;
@@ -28,12 +30,34 @@ export default function Home() {
       <Header title="Home" right={<MonthSwitcher month={month} onChange={setMonth} />} />
 
       <section className="mb-8">
-        <p className="text-[13px] text-muted">Spent</p>
-        <Money minor={summary.netSpendMinor} className="mt-1 block text-[34px] font-medium leading-none tracking-tight text-ink" />
-        <p className="mt-2 text-[12px] text-muted">
-          <span className="font-mono tabular-nums">{formatMoney(perDay)}</span> a day on average
-        </p>
-        <div className="mt-6"><SpendingChart bars={bars} height={128} /></div>
+        <ChartCarousel slides={[
+          {
+            key: 'spent', name: 'spending',
+            content: (
+              <>
+                <p className="text-[13px] text-muted">Spent</p>
+                <Money minor={summary.netSpendMinor} className="mt-1 block text-[34px] font-medium leading-none tracking-tight text-ink" />
+                <p className="mt-2 text-[12px] text-muted">
+                  <span className="font-mono tabular-nums">{formatMoney(perDay)}</span> a day on average
+                </p>
+                <div className="mt-6"><SpendingChart bars={bars} height={128} /></div>
+              </>
+            ),
+          },
+          {
+            key: 'received', name: 'income',
+            content: (
+              <>
+                <p className="text-[13px] text-muted">Received</p>
+                <Money minor={summary.incomeMinor} className="mt-1 block text-[34px] font-medium leading-none tracking-tight text-ink" />
+                <p className="mt-2 text-[12px] text-muted">
+                  <span className="font-mono tabular-nums">{formatMoney(incomePerDay)}</span> a day on average
+                </p>
+                <div className="mt-6"><SpendingChart bars={incomeBars} height={128} emptyLabel="No income" ariaLabel="Income by day" /></div>
+              </>
+            ),
+          },
+        ]} />
       </section>
 
       <div className="mb-2 grid grid-cols-2 gap-3">
@@ -86,7 +110,7 @@ export default function Home() {
       <SectionTitle title="Accounts" action="Manage" href="/accounts" />
       <Card className="divide-y divide-line px-4 py-0">
         {displays.map(({ account, amountMinor, label }) => (
-          <Link key={account.id} href="/accounts" className="flex items-center gap-3 py-3">
+          <TabLink key={account.id} href={`/accounts?account=${encodeURIComponent(account.id)}`} className="flex items-center gap-3 py-3">
             <CardThumbnail bankName={account.bank_name} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px]">{account.name}</span>
@@ -96,7 +120,7 @@ export default function Home() {
               <span className="block text-[13px]">{amountMinor == null ? '—' : <Money minor={amountMinor} />}</span>
               <span className="block text-[11px] text-subtle">{label}</span>
             </span>
-          </Link>
+          </TabLink>
         ))}
         {cardDebt > 0 ? (
           <div className="flex items-center justify-between py-3 text-[13px]">

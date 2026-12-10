@@ -107,7 +107,8 @@ function AccountDetails({ display }: { display: AccountDisplay }) {
 export default function Accounts() {
   const { accounts, transactions, ious, reorderAccounts } = useFinance();
   const displays = accountDisplays(accounts, transactions, ious);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Home's account rows link here with ?account=<id> to open that card's details. The provider renders pages only in the browser, so window exists.
+  const [selectedId, setSelectedId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('account'));
   const selected = displays.find(d => d.account.id === selectedId) ?? null;
   const count = displays.length;
   // Container height in card heights: one full card plus a peek per extra card, or one card when expanded.

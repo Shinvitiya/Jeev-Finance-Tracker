@@ -4,10 +4,12 @@ import { useRouter } from 'next/navigation';
 import { use, useState } from 'react';
 import { BILL_UNITS, billProblem, billStatus, dueDateOf, dueLabel, formatDay, monthlyMinor, nextDueDate, remainingMinor, scheduleLabel, type BillInput } from '@/core/bills';
 import { todayLocal } from '@/core/local-date';
+import { suggestVendors } from '@/core/vendors';
 import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
 import type { BillRow, BillUnit } from '@/core/types';
 import { CategoryIcon } from './category-icon';
 import { useConfirm } from './confirm-dialog';
+import { MerchantLogo } from './logos';
 import { DateField } from './date-picker';
 import { useFinance } from './finance-provider';
 import { AccountChips, Chip, inputClass, Label, SheetHeader, SwitchRow } from './form-parts';
@@ -75,7 +77,7 @@ function Status({ bill }: { bill: BillRow }) {
 
 export function BillForm({ existing }: { existing?: BillRow }) {
   const router = useRouter();
-  const { accounts, categories, saveBill, deleteBill } = useFinance();
+  const { accounts, categories, transactions, saveBill, deleteBill } = useFinance();
   const { confirm, dialog } = useConfirm();
   const [name, setName] = useState(existing?.name ?? '');
   const [amount, setAmount] = useState(existing ? formatMoneyInput(existing.amount_minor) : '');
@@ -91,6 +93,12 @@ export function BillForm({ existing }: { existing?: BillRow }) {
   const expenseCategories = categories.filter(c => c.type === 'expense' && !c.is_archived);
 
   useSwipeToClose(() => router.back());
+
+  const vendors = suggestVendors(transactions, name);
+  function pickVendor(vendor: (typeof vendors)[number]) {
+    setName(vendor.name);
+    if (!categoryId && vendor.categoryId && expenseCategories.some(c => c.id === vendor.categoryId)) setCategoryId(vendor.categoryId);
+  }
 
   const minor = parseMoney(amount);
   const count = Number(payments);
@@ -132,6 +140,18 @@ export function BillForm({ existing }: { existing?: BillRow }) {
         {existing ? <h2 className="mb-4 text-[14px] font-medium">Details</h2> : null}
         <Label htmlFor="bill-name">Name</Label>
         <input id="bill-name" value={name} onChange={e => setName(e.target.value)} placeholder="Spotify, gym, a phone on instalments" autoFocus={!existing} className={inputClass} />
+        {vendors.length ? (
+          <div className="-mt-3 mb-5">
+            <p className="mb-2 px-0.5 text-[12px] text-subtle">{name.trim() ? 'Matching vendors' : 'Pick a vendor, or type your own'}</p>
+            <div className="flex flex-wrap gap-2">
+              {vendors.map(vendor => (
+                <Chip key={vendor.name} selected={false} onClick={() => pickVendor(vendor)}>
+                  <MerchantLogo merchant={vendor.name} category={categories.find(c => c.id === vendor.categoryId)} size={18} />{vendor.name}
+                </Chip>
+              ))}
+            </div>
+          </div>
+        ) : null}
 
         <Label htmlFor="bill-amount">Amount each time (LKR)</Label>
         <input id="bill-amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" className={`${inputClass} font-mono text-[22px] font-medium tabular-nums`} />

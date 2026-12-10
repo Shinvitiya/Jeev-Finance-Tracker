@@ -19,7 +19,7 @@ export interface SpendBar {
  * One series of spending bars. The current period carries the accent and every other bar stays neutral,
  * so spikes and "where am I now" read at a glance. Tapping a bar shows its amount in the caption.
  */
-export function SpendingChart({ bars, height = 140, emptyLabel = 'No spending' }: { bars: SpendBar[]; height?: number; emptyLabel?: string }) {
+export function SpendingChart({ bars, height = 140, emptyLabel = 'No spending', ariaLabel = 'Spending by period' }: { bars: SpendBar[]; height?: number; emptyLabel?: string; ariaLabel?: string }) {
   const defaultIndex = Math.max(0, bars.findIndex(b => b.current) >= 0 ? bars.findIndex(b => b.current) : bars.findLastIndex(b => !b.future));
   const [selected, setSelected] = useState<number | null>(null);
   const active = selected ?? defaultIndex;
@@ -40,7 +40,7 @@ export function SpendingChart({ bars, height = 140, emptyLabel = 'No spending' }
             <span className="absolute -top-4 right-0 font-mono text-[10px] text-subtle">avg</span>
           </div>
         ) : null}
-        <div className="flex h-full items-end gap-[3px] border-b border-line" role="group" aria-label="Spending by period">
+        <div className="flex h-full items-end gap-[3px] border-b border-line" role="group" aria-label={ariaLabel}>
           {bars.map((bar, i) => {
             const isActive = i === active;
             const tone = bar.future ? 'bg-surface-alt/60' : bar.current ? 'bg-accent' : isActive ? 'bg-muted' : 'bg-[#2c2c30] hover:bg-[#3a3a3f]';
@@ -70,12 +70,20 @@ export function SpendingChart({ bars, height = 140, emptyLabel = 'No spending' }
   );
 }
 
-/** Daily bars for one calendar month, with today as the current bar and days after it as future stubs. */
-export function dailyBars(month: Date, dailyFlow: { date: string; expenseMinor: number }[], today = new Date()): SpendBar[] {
+/**
+ * Daily bars for one calendar month, with today as the current bar and days after it as future stubs. `kind` picks what each bar
+ * measures: spending (the default) or income.
+ */
+export function dailyBars(
+  month: Date,
+  dailyFlow: { date: string; expenseMinor: number; incomeMinor: number }[],
+  today = new Date(),
+  kind: 'expenseMinor' | 'incomeMinor' = 'expenseMinor',
+): SpendBar[] {
   const year = month.getFullYear();
   const m = month.getMonth();
   const days = new Date(year, m + 1, 0).getDate();
-  const byDate = new Map(dailyFlow.map(d => [d.date, Math.max(0, d.expenseMinor)]));
+  const byDate = new Map(dailyFlow.map(d => [d.date, Math.max(0, d[kind])]));
   const fmt = new Intl.DateTimeFormat('en-LK', { weekday: 'short', day: 'numeric', month: 'short' });
   return Array.from({ length: days }, (_, i) => {
     const date = new Date(year, m, i + 1);
