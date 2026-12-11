@@ -43,7 +43,7 @@ export function DateField({ id, value, onChange, placeholder = 'Pick a date', cl
           <span className="truncate">{label}</span>
         </button>
         {clearable && valid ? (
-          <button type="button" onClick={() => onChange('')} aria-label="Clear date" className="flex size-[42px] shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted hover:text-ink"><X size={16} /></button>
+          <button type="button" onClick={() => onChange('')} aria-label="Clear date" className="flex size-[42px] shrink-0 items-center justify-center rounded-xl border border-transparent bg-surface text-muted hover:text-ink"><X size={16} /></button>
         ) : null}
       </div>
 

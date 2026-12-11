@@ -26,9 +26,9 @@ export function ComingUp() {
   return (
     <>
       <SectionTitle title="Coming up" />
-      <Card className="divide-y divide-line px-4 py-0">
+      <Card className="divide-y divide-line px-5 py-0">
         <Link href="/owed" className="flex items-center gap-3 py-3">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-alt"><HandCoins size={16} className="text-muted" /></span>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-surface-alt"><HandCoins size={16} className="text-muted" /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-[14px]">To receive</span>
             <span className="block truncate text-[12px] text-muted">
@@ -39,7 +39,7 @@ export function ComingUp() {
           <ChevronRight size={16} className="text-subtle" />
         </Link>
         <Link href="/to-pay" className="flex items-center gap-3 py-3">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-alt"><ArrowUpRight size={16} className="text-muted" /></span>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-surface-alt"><ArrowUpRight size={16} className="text-muted" /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-[14px]">To pay back</span>
             <span className="block truncate text-[12px] text-muted">
@@ -50,7 +50,7 @@ export function ComingUp() {
           <ChevronRight size={16} className="text-subtle" />
         </Link>
         <Link href="/recurring" className="flex items-center gap-3 py-3">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-alt"><Repeat size={16} className="text-muted" /></span>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-surface-alt"><Repeat size={16} className="text-muted" /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-[14px]">Recurring</span>
             <span className="block truncate text-[12px] text-muted">

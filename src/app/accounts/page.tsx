@@ -90,7 +90,7 @@ function AccountDetails({ display }: { display: AccountDisplay }) {
         )}
       </div>
       <Link href={`/accounts/${account.id}/edit`} className="mt-3 flex h-10 items-center justify-center gap-2 rounded-xl border border-line bg-surface text-[13px] font-medium text-ink hover:bg-surface-alt"><Pencil size={14} />Edit account</Link>
-      <h2 className="mb-2 mt-8 px-1 text-[15px] font-semibold">Latest transactions</h2>
+      <h2 className="mb-2 mt-8 px-1 text-[15px] font-medium">Latest transactions</h2>
       <Card className="px-2 py-1">
         {recent.length ? recent.map(item => (
           <TransactionItem key={item.id} item={item} category={categories.find(c => c.id === item.category_id)} account={accountName(item.account_id)} transferAccount={accountName(item.transfer_account_id)} />

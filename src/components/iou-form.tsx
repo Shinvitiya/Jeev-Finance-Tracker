@@ -68,7 +68,7 @@ function Payments({ iou }: { iou: IouRow }) {
       {dialog}
       <Card className="mb-5">
         <p className="text-[12px] text-muted">{left === 0 ? 'All paid' : lent ? 'Still to receive' : 'Still to pay back'}</p>
-        <Money minor={left} currency={iou.currency} className="mt-1 block text-[26px] font-medium leading-none tracking-tight" />
+        <Money minor={left} currency={iou.currency} className="mt-1 block text-[32px] font-normal leading-none" />
         <p className="mt-2 text-[12px] text-muted"><Money minor={paidMinor(iou)} currency={iou.currency} /> of <Money minor={iou.amount_minor} currency={iou.currency} /> {lent ? 'received' : 'paid back'}</p>
         {payments.length ? (
           <ul className="mt-3 divide-y divide-line border-t border-line">
@@ -201,7 +201,7 @@ export function EditIou({ params }: { params: Promise<{ id: string }> }) {
   if (!existing) {
     return (
       <Screen>
-        <h1 className="mb-2 text-[17px] font-semibold">Not found</h1>
+        <h1 className="mb-2 text-[17px] font-medium">Not found</h1>
         <p className="mb-6 text-muted">It may have been deleted.</p>
         <TabLink href="/owed" className="font-medium text-accent">Back to the list</TabLink>
       </Screen>

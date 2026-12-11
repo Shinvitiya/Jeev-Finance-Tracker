@@ -75,7 +75,7 @@ function Tester() {
   const [sender, setSender] = useState('COMBANK');
   const [text, setText] = useState('');
   const parsed = text.trim() ? parsePreviewBankMessage(text, sender) : null;
-  const field = 'w-full rounded-lg border border-line bg-surface px-3 text-[14px] text-ink outline-none';
+  const field = 'w-full rounded-xl border border-transparent bg-surface px-3 text-[14px] text-ink outline-none';
   return (
     <Card>
       <input value={sender} onChange={e => setSender(e.target.value)} placeholder="Sender, e.g. COMBANK" className={`${field} mb-2 h-11`} />
@@ -172,7 +172,7 @@ export default function AutomaticTracking() {
               ))}
             </ul>
             <button type="button" onClick={() => void create()}
-              className="mt-3 h-11 w-full rounded-lg bg-accent text-[14px] font-medium text-accent-ink">Create a token</button>
+              className="mt-3 h-11 w-full rounded-xl bg-accent text-[14px] font-medium text-accent-ink">Create a token</button>
           </>
         )}
         {error ? <p className="mt-2 text-[12px] text-expense">{error}</p> : null}

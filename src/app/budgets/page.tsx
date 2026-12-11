@@ -38,7 +38,7 @@ export default function Budgets() {
       <section className="mb-2">
         <p className="text-[13px] text-muted">Spent of all budgets</p>
         <p className="mt-1 flex items-baseline gap-2">
-          <Money minor={totalSpent} className="text-[28px] font-medium leading-none tracking-tight" />
+          <Money minor={totalSpent} className="text-[32px] font-normal leading-none" />
           <span className="text-[13px] text-muted">of <Money minor={totalLimit} /></span>
         </p>
         <PaceBar fraction={totalSpent / Math.max(totalLimit, 1)} dayFraction={dayFraction} tone="bg-accent" />

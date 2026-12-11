@@ -10,7 +10,7 @@ import { useSync } from '@/sync/sync-provider';
 interface Template { id: string; bank: string; direction: string; currency: string; sample: string }
 interface Unreadable { id: string; sender: string | null; body: string | null }
 const DIRECTIONS = [['expense', 'Money spent'], ['income', 'Money received'], ['transfer', 'Transfer'], ['refund', 'Refund']] as const;
-const input = 'mb-3 h-11 w-full rounded-lg border border-line bg-surface px-3 text-[14px] text-ink outline-none';
+const input = 'mb-3 h-11 w-full rounded-xl border border-transparent bg-surface px-3 text-[14px] text-ink outline-none';
 
 export default function Teach() {
   const { status } = useSync();
@@ -111,7 +111,7 @@ export default function Teach() {
             <div className="mb-3 flex flex-wrap gap-2">
               {DIRECTIONS.map(([value, label]) => (
                 <button key={value} type="button" aria-pressed={direction === value} onClick={() => setDirection(value)}
-                  className={`h-8 rounded-lg border px-2.5 text-[13px] ${direction === value ? 'border-accent/70 bg-surface-alt text-ink' : 'border-line text-muted'}`}>{label}</button>
+                  className={`h-8 rounded-lg border px-2.5 text-[13px] ${direction === value ? 'border-transparent bg-ink text-background' : 'border-line text-muted'}`}>{label}</button>
               ))}
             </div>
             <div className="flex gap-2">
@@ -120,7 +120,7 @@ export default function Teach() {
             </div>
             <input value={merchant} onChange={e => setMerchant(e.target.value)} placeholder="Merchant or payer, as written" className={input} />
             <input value={lastFour} onChange={e => setLastFour(e.target.value.replace(/\D/g, ''))} maxLength={4} inputMode="numeric" placeholder="Card or account last 4 digits (optional)" className={input} />
-            <button type="button" disabled={busy || !sample.trim() || !bank.trim() || !amount.trim()} onClick={() => void save()} className="h-11 w-full rounded-lg bg-accent text-[14px] font-medium text-accent-ink disabled:opacity-50">Teach Jeev this format</button>
+            <button type="button" disabled={busy || !sample.trim() || !bank.trim() || !amount.trim()} onClick={() => void save()} className="h-11 w-full rounded-xl bg-accent text-[14px] font-medium text-accent-ink disabled:opacity-50">Teach Jeev this format</button>
           </>
         )}
         {note ? <p className="mt-3 text-[12px] leading-relaxed text-muted">{note}</p> : null}

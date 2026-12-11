@@ -28,7 +28,7 @@ export default function ToPay() {
 
       <section className="mb-2">
         <p className="text-[13px] text-muted">Still to pay back</p>
-        <div className="mt-1"><Totals totals={outstandingByCurrency(ious, 'borrowed')} className="text-[28px] font-medium leading-none tracking-tight text-ink" /></div>
+        <div className="mt-1"><Totals totals={outstandingByCurrency(ious, 'borrowed')} className="text-[32px] font-normal leading-none text-ink" /></div>
         <p className="mt-2 text-[12px] text-muted">A reminder only. It never changes your account balances</p>
       </section>
 

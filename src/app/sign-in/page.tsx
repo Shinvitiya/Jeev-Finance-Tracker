@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { authClient } from '@/lib/auth/client';
 
-const field = 'h-11 w-full rounded-lg border border-line bg-surface px-4 text-[16px] text-ink outline-none transition-colors placeholder:text-subtle focus:border-muted';
+const field = 'h-11 w-full rounded-xl border border-transparent bg-surface px-4 text-[16px] text-ink outline-none transition-colors placeholder:text-subtle focus:border-muted';
 
 /**
  * Two versions of the same text (sign-in and sign-up) stacked in one spot, cross-fading as `show` changes. Both stay in the
@@ -73,11 +73,11 @@ export default function SignIn() {
       <Image src="/icon.png" alt="Jeev" width={96} height={96} priority className="mx-auto mb-8 size-24 rounded-[26px]" />
       <Swap show={signingIn} other={
         <>
-          <h1 className="mb-2 text-center text-[30px] font-semibold tracking-tight text-ink">Create account</h1>
+          <h1 className="mb-2 text-center text-[30px] font-medium text-ink">Create account</h1>
           <p className="mb-8 text-center text-[14px] leading-snug text-muted">Keep your money in one place, on every device.</p>
         </>
       }>
-        <h1 className="mb-2 text-center text-[30px] font-semibold tracking-tight text-ink">Sign in</h1>
+        <h1 className="mb-2 text-center text-[30px] font-medium text-ink">Sign in</h1>
         <p className="mb-8 text-center text-[14px] leading-snug text-muted">Welcome back to Jeev.</p>
       </Swap>
 
@@ -94,7 +94,7 @@ export default function SignIn() {
           autoComplete={signingIn ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} />
         {error ? <p role="alert" className="px-1 text-[13px] text-expense">{error}</p> : null}
         <button type="submit" disabled={busy}
-          className="mt-2 h-11 w-full rounded-lg bg-accent text-[16px] font-semibold text-accent-ink transition-transform active:scale-[0.98] disabled:opacity-50">
+          className="mt-2 h-11 w-full rounded-xl bg-accent text-[16px] font-medium text-accent-ink transition-transform active:scale-[0.98] disabled:opacity-50">
           <Swap show={signingIn} other={busy ? 'Please wait…' : 'Create account'}>{busy ? 'Please wait…' : 'Sign in'}</Swap>
         </button>
       </form>

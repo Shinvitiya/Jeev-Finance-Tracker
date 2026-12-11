@@ -44,7 +44,7 @@ function Status({ bill }: { bill: BillRow }) {
         <p className="text-[12px] text-muted">{status === 'active' ? 'Next payment' : status === 'completed' ? 'All paid' : 'Ended'}</p>
         {due && label ? (
           <p className="mt-1 flex items-baseline justify-between gap-3">
-            <Money minor={bill.amount_minor} currency={bill.currency} className="text-[26px] font-medium leading-none tracking-tight" />
+            <Money minor={bill.amount_minor} currency={bill.currency} className="text-[32px] font-normal leading-none" />
             <span className={`text-[13px] ${label.tone === 'overdue' ? 'text-expense' : label.tone === 'soon' ? 'text-warning' : 'text-muted'}`}>{label.text}</span>
           </p>
         ) : null}
@@ -69,7 +69,7 @@ function Status({ bill }: { bill: BillRow }) {
           <button type="button" onClick={end} className="mt-1 h-10 w-full text-[13px] font-medium text-muted hover:text-ink">{fixed ? 'Stop this plan' : 'I cancelled this'}</button>
         </section>
       ) : status === 'ended' ? (
-        <button type="button" onClick={() => setBillEnded(bill.id, false)} className="mb-7 h-11 w-full rounded-lg border border-line bg-surface text-[14px] font-medium text-ink">Start tracking again</button>
+        <button type="button" onClick={() => setBillEnded(bill.id, false)} className="mb-7 h-11 w-full rounded-xl border border-transparent bg-surface text-[14px] font-medium text-ink">Start tracking again</button>
       ) : null}
     </>
   );
@@ -174,7 +174,7 @@ export function BillForm({ existing }: { existing?: BillRow }) {
 
         <Label htmlFor="bill-every">Repeats every</Label>
         <div className="mb-5 flex items-center gap-2">
-          <input id="bill-every" inputMode="numeric" value={everyN} onChange={e => setEveryN(e.target.value.replace(/\D/g, ''))} aria-label="Repeat every how many" className="w-16 rounded-lg border border-line bg-surface px-3 py-2 text-center text-[14px] text-ink outline-none focus:border-accent" />
+          <input id="bill-every" inputMode="numeric" value={everyN} onChange={e => setEveryN(e.target.value.replace(/\D/g, ''))} aria-label="Repeat every how many" className="w-16 rounded-xl border border-transparent bg-surface px-3 py-2 text-center text-[14px] text-ink outline-none focus:border-ink/30" />
           {BILL_UNITS.map(u => <Chip key={u} selected={unit === u} onClick={() => setUnit(u)}>{every === 1 ? u : `${u}s`}</Chip>)}
         </div>
 
@@ -214,7 +214,7 @@ export function EditBill({ params }: { params: Promise<{ id: string }> }) {
   if (!existing) {
     return (
       <Screen>
-        <h1 className="mb-2 text-[17px] font-semibold">Not found</h1>
+        <h1 className="mb-2 text-[17px] font-medium">Not found</h1>
         <p className="mb-6 text-muted">It may have been deleted.</p>
         <TabLink href="/recurring" className="font-medium text-accent">Back to recurring</TabLink>
       </Screen>

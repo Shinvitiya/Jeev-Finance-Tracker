@@ -24,13 +24,13 @@ function Label({ children }: { children: React.ReactNode }) {
 function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={selected}
-      className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] transition-colors ${selected ? 'border-accent/70 bg-surface-alt text-ink' : 'border-line bg-surface text-muted hover:text-ink'}`}>
+      className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] transition-colors ${selected ? 'border-transparent bg-ink text-background' : 'border-line bg-surface text-muted hover:text-ink'}`}>
       {children}
     </button>
   );
 }
 
-const inputClass = 'mb-5 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-[14px] text-ink outline-none placeholder:text-subtle focus:border-accent';
+const inputClass = 'mb-5 w-full rounded-xl border border-transparent bg-surface px-3 py-2.5 text-[14px] text-ink outline-none placeholder:text-subtle focus:border-ink/30';
 
 export function BudgetForm({ existing }: { existing?: BudgetRow }) {
   const router = useRouter();
@@ -73,7 +73,7 @@ export function BudgetForm({ existing }: { existing?: BudgetRow }) {
       {/* Grab handle, as on iOS sheets: says the sheet can be swiped down. */}
       <div aria-hidden className="mx-auto -mt-1 mb-2 h-[5px] w-9 rounded-full bg-subtle/50" />
       <header className="mb-5 flex h-11 items-center justify-between">
-        <h1 className="text-[17px] font-semibold tracking-tight">{existing ? 'Edit budget' : 'New budget'}</h1>
+        <h1 className="text-[17px] font-medium">{existing ? 'Edit budget' : 'New budget'}</h1>
         <button type="button" onClick={() => router.back()} aria-label="Close" className="flex size-8 items-center justify-center rounded-full bg-surface-alt hover:bg-line"><X size={16} /></button>
       </header>
       <form onSubmit={save} noValidate>
@@ -108,7 +108,7 @@ export function EditBudget({ params }: { params: Promise<{ id: string }> }) {
   if (!existing) {
     return (
       <Screen>
-        <h1 className="mb-2 text-[17px] font-semibold">Budget not found</h1>
+        <h1 className="mb-2 text-[17px] font-medium">Budget not found</h1>
         <p className="mb-6 text-muted">It may have been deleted.</p>
         <TabLink href="/budgets" className="font-medium text-accent">Back to budgets</TabLink>
       </Screen>

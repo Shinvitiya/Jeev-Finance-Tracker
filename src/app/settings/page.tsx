@@ -118,7 +118,7 @@ function SignupsRow() {
           <span className="block text-[14px]">Allow new sign-ups</span>
           <span className="block text-[12px] text-muted">{allowed === false ? 'Off. The sign-up option is hidden and no one else can create an account' : 'Turn this off once you have your account, to keep Jeev just for you'}</span>
         </span>
-        <span aria-hidden className={`flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors ${allowed ? 'bg-accent' : 'bg-surface-alt'}`}>
+        <span aria-hidden className={`flex h-6 w-10 shrink-0 items-center rounded-full p-0.5 transition-colors ${allowed ? 'bg-income' : 'bg-surface-alt'}`}>
           <span className={`size-5 rounded-full bg-white transition-transform ${allowed ? 'translate-x-4' : ''}`} />
         </span>
       </button>

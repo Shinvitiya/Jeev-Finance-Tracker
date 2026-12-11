@@ -64,7 +64,7 @@ export default function Activity() {
   return (
     <Screen>
       <Header title="Activity" />
-      <label className="mb-3 flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-muted focus-within:border-accent">
+      <label className="mb-3 flex h-9 items-center gap-2 rounded-xl border border-transparent bg-surface px-3 text-muted focus-within:border-ink/30">
         <Search size={15} />
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search" className="w-full bg-transparent text-[14px] text-ink outline-none placeholder:text-subtle" />
       </label>
@@ -79,7 +79,7 @@ export default function Activity() {
       <div className={`transition-opacity ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
         {months.length ? months.map(month => (
           <section key={month.key} className="mb-6">
-            <h2 className="mb-2 px-1 text-[17px] font-semibold tracking-tight text-ink">{month.label}</h2>
+            <h2 className="mb-2 px-1 text-[17px] font-medium text-ink">{month.label}</h2>
             {month.days.map(day => (
               <div key={day.key} className="mb-4">
                 <h3 className="mb-1.5 px-1 text-[12px] font-medium text-subtle">{day.label}</h3>

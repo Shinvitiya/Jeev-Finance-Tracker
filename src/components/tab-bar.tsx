@@ -37,9 +37,9 @@ export function TabBar() {
         <Link
           href="/transaction/new"
           aria-label="Add transaction"
-          className="pointer-events-auto flex size-12 items-center justify-center rounded-full border border-line bg-surface/90 text-ink shadow-[0_8px_30px_rgba(0,0,0,.5)] backdrop-blur-xl transition-transform active:scale-95"
+          className="pointer-events-auto flex size-12 items-center justify-center rounded-full bg-ink text-background transition-transform active:scale-95"
         >
-          <Plus size={20} />
+          <Plus size={20} strokeWidth={1.5} />
         </Link>
       </div>
     </nav>
@@ -303,12 +303,12 @@ function Tabs({ active }: { active: number }) {
         event.preventDefault();
         event.stopPropagation();
       }}
-      className="pointer-events-auto relative flex touch-none select-none items-center gap-0.5 rounded-full border border-line bg-surface/90 p-1 shadow-[0_8px_30px_rgba(0,0,0,.5)] backdrop-blur-xl [-webkit-touch-callout:none]"
+      className="pointer-events-auto relative flex touch-none select-none items-center gap-0.5 rounded-full bg-surface p-1 ring-1 ring-white/5 [-webkit-touch-callout:none]"
     >
       <span
         ref={indicator}
         aria-hidden
-        className={`glass-pill absolute left-1 top-1 h-10 w-12 rounded-full ${following ? 'scale-[1.12] transition-[scale,opacity] duration-200 ease-out' : swipe ? (swipe.settling ? 'transition-[translate] duration-[280ms] ease-[cubic-bezier(.2,.8,.2,1)]' : 'transition-none') : 'transition-[translate,opacity,scale] duration-[560ms] ease-[cubic-bezier(.34,1.3,.64,1)]'} ${active >= 0 || following ? 'opacity-100' : 'opacity-0'}`}
+        className={`glass-pill absolute left-1 top-1 h-10 w-12 rounded-full ${following ? 'scale-[1.12] transition-[scale,opacity] duration-200 ease-out' : swipe ? (swipe.settling ? 'transition-[translate] duration-[280ms] ease-[cubic-bezier(.2,.8,.2,1)]' : 'transition-none') : 'transition-[translate,opacity,scale] duration-[400ms] ease-[cubic-bezier(.22,1,.36,1)]'} ${active >= 0 || following ? 'opacity-100' : 'opacity-0'}`}
         style={{ translate: `${following ? drag.x : (swipe ? swipe.position : position) * TAB_STEP}px 0` }}
       />
       {TABS.map(({ href, label, icon: Icon }, index) => {
@@ -333,7 +333,7 @@ function Tabs({ active }: { active: number }) {
                 if (index !== active) setPending({ to: index, from: active });
                 goToTab(href);
               }}
-              className={`relative flex h-10 w-12 items-center justify-center rounded-full transition-[color,transform] duration-300 active:scale-90 ${isHighlighted ? 'text-ink' : 'text-muted hover:text-ink'}`}
+              className={`relative flex h-10 w-12 items-center justify-center rounded-full transition-[color,transform] duration-300 active:scale-90 ${isHighlighted ? 'text-background' : 'text-muted hover:text-ink'}`}
             >
               <input
                 ref={toggle => {
@@ -345,7 +345,7 @@ function Tabs({ active }: { active: number }) {
                 aria-hidden
                 className="absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-full opacity-0 [-webkit-tap-highlight-color:transparent]"
               />
-              <Icon size={19} strokeWidth={isHighlighted ? 2.2 : 1.8} />
+              <Icon size={19} strokeWidth={1.5} />
             </a>
           </li>
         );

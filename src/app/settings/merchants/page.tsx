@@ -41,7 +41,7 @@ function Editor({ merchant, onDone }: { merchant: Merchant; onDone: (changed: bo
     } catch { setError('Could not reach the server. Check your connection.'); setBusy(false); }
   }
 
-  const field = 'h-11 w-full rounded-lg border border-line bg-surface px-3 text-[14px] text-ink outline-none focus:border-accent';
+  const field = 'h-11 w-full rounded-xl border border-transparent bg-surface px-3 text-[14px] text-ink outline-none focus:border-ink/30';
   return (
     <div className="space-y-3 pb-3 pt-1">
       <label className="block text-[12px] font-medium text-muted">Name
@@ -60,7 +60,7 @@ function Editor({ merchant, onDone }: { merchant: Merchant; onDone: (changed: bo
       {error ? <p role="alert" className="text-[12px] text-expense">{error}</p> : null}
       <div className="flex gap-2">
         <button type="button" disabled={busy} onClick={() => onDone(false)} className="h-11 flex-1 rounded-lg bg-surface-alt text-[14px] font-medium text-ink disabled:opacity-50">Cancel</button>
-        <button type="button" disabled={busy || name.trim().length < 2} onClick={() => void save()} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-accent text-[14px] font-medium text-accent-ink disabled:opacity-50">
+        <button type="button" disabled={busy || name.trim().length < 2} onClick={() => void save()} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-accent text-[14px] font-medium text-accent-ink disabled:opacity-50">
           {busy ? <><Loader2 size={16} className="animate-spin" />Saving…</> : 'Save'}
         </button>
       </div>
@@ -102,7 +102,7 @@ export default function MerchantsPage() {
 
       {signIn === 'signed-out' ? <Card><p className="text-[13px] text-muted">Sign in to see your merchants.</p></Card> : (
         <>
-          <label className="mb-3 flex h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-muted focus-within:border-accent">
+          <label className="mb-3 flex h-9 items-center gap-2 rounded-xl border border-transparent bg-surface px-3 text-muted focus-within:border-ink/30">
             <Search size={15} />
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search merchants" className="w-full bg-transparent text-[14px] text-ink outline-none placeholder:text-subtle" />
           </label>

@@ -122,8 +122,8 @@ export default function Recurring() {
         <p className="text-[13px] text-muted">Left to be paid this month</p>
         <div className="mt-1">
           {Object.keys(leftThisMonth).length
-            ? Object.entries(leftThisMonth).map(([currency, minor]) => <Money key={currency} minor={minor} currency={currency} className="block text-[28px] font-medium leading-none tracking-tight text-ink" />)
-            : <Money minor={0} className="block text-[28px] font-medium leading-none tracking-tight text-ink" />}
+            ? Object.entries(leftThisMonth).map(([currency, minor]) => <Money key={currency} minor={minor} currency={currency} className="block text-[32px] font-normal leading-none text-ink" />)
+            : <Money minor={0} className="block text-[32px] font-normal leading-none text-ink" />}
         </div>
         <p className="mt-2 text-[12px] text-muted">
           {dueThisWeek ? `${dueThisWeek} due in the next 7 days` : 'Nothing due in the next 7 days'}

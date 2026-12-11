@@ -33,7 +33,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0b0c",
+  themeColor: "#0a0a0a",
   viewportFit: "cover",
   // Fixed zoom like a native app. It also stops iOS zooming into a field when you tap it (its inputs are under 16px).
   width: "device-width",

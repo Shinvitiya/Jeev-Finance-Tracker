@@ -43,7 +43,7 @@ export function SpendingChart({ bars, height = 140, emptyLabel = 'No spending', 
         <div className="flex h-full items-end gap-[3px] border-b border-line" role="group" aria-label={ariaLabel}>
           {bars.map((bar, i) => {
             const isActive = i === active;
-            const tone = bar.future ? 'bg-surface-alt/60' : bar.current ? 'bg-accent' : isActive ? 'bg-muted' : 'bg-[#2c2c30] hover:bg-[#3a3a3f]';
+            const tone = bar.future ? 'bg-surface-alt/60' : bar.current ? 'bg-accent' : isActive ? 'bg-muted' : 'bg-[#2a2a2a] hover:bg-[#3a3a3a]';
             const barHeight = bar.future ? 3 : bar.valueMinor ? Math.max(3, (bar.valueMinor / max) * height) : 2;
             return (
               <button

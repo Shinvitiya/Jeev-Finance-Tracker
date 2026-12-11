@@ -86,7 +86,7 @@ export default function AiSettings() {
               ) : null}
             </div>
             {connected ? (
-              <div className="mt-4 flex items-center justify-between rounded-lg border border-line bg-surface px-3 py-2.5">
+              <div className="mt-4 flex items-center justify-between rounded-xl border border-transparent bg-surface px-3 py-2.5">
                 <span className="font-mono text-[13px] text-muted">•••• •••• •••• {status?.hint}</span>
                 <button type="button" disabled={busy} onClick={askRemove} className="text-[13px] font-medium text-expense disabled:opacity-50">Remove</button>
               </div>
@@ -96,7 +96,7 @@ export default function AiSettings() {
           <SectionTitle title={connected ? 'Replace key' : 'Add your key'} />
           <Card>
             <label htmlFor="gemini-key" className="mb-1.5 block text-[12px] font-medium text-muted">API key</label>
-            <div className="mb-3 flex items-center rounded-lg border border-line bg-surface focus-within:border-accent">
+            <div className="mb-3 flex items-center rounded-xl border border-transparent bg-surface focus-within:border-ink/30">
               <input id="gemini-key" type={visible ? 'text' : 'password'} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false}
                 value={key} onChange={e => setKey(e.target.value)} placeholder="AIza…"
                 className="h-11 min-w-0 flex-1 bg-transparent px-3 font-mono text-[13px] text-ink outline-none" />
@@ -108,7 +108,7 @@ export default function AiSettings() {
               </button>
             </div>
             <button type="button" disabled={busy || key.trim().length < 20} onClick={() => void save()}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-[14px] font-medium text-accent-ink disabled:opacity-50">
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[14px] font-medium text-accent-ink disabled:opacity-50">
               {busy ? <><Loader2 size={16} className="animate-spin" />Checking with Google…</> : connected ? 'Check and replace' : 'Check and save'}
             </button>
             {note ? <p role={note.tone === 'error' ? 'alert' : 'status'} className={`mt-3 text-[12px] leading-relaxed ${note.tone === 'error' ? 'text-expense' : 'text-muted'}`}>{note.text}</p> : null}

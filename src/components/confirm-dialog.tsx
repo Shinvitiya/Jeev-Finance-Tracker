@@ -31,7 +31,7 @@ export function useConfirm() {
       <div role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby={options.body ? 'confirm-body' : undefined}
         onClick={event => event.stopPropagation()}
         className="w-full max-w-sm animate-[fade-up_.2s_ease-out] rounded-2xl border border-line bg-surface p-5 shadow-[0_20px_60px_rgba(0,0,0,.6)]">
-        <h2 id="confirm-title" className="text-[16px] font-semibold tracking-tight text-ink">{options.title}</h2>
+        <h2 id="confirm-title" className="text-[16px] font-medium text-ink">{options.title}</h2>
         {options.body ? <p id="confirm-body" className="mt-1.5 text-[13px] leading-relaxed text-muted">{options.body}</p> : null}
         <div className="mt-5 grid grid-cols-2 gap-2">
           <button type="button" autoFocus onClick={close} className="h-11 rounded-lg bg-surface-alt text-[14px] font-medium text-ink transition-transform active:scale-[.98]">Cancel</button>

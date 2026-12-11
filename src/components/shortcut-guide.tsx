@@ -36,7 +36,7 @@ function GlassButton({ children }: { children: React.ReactNode }) {
 }
 
 function Title({ children }: { children: React.ReactNode }) {
-  return <p className="mt-2 text-[13px] font-bold tracking-tight text-white">{children}</p>;
+  return <p className="mt-2 text-[13px] font-bold text-white">{children}</p>;
 }
 
 /** The small blue pill iOS uses for a value you can change, such as LKR. */
@@ -99,7 +99,7 @@ function AutomationScreen({ show, step }: { show: boolean; step: number }) {
       <Title>Automation</Title>
       {done ? (
         <>
-          <p className="mt-1.5 text-[7.5px] font-semibold text-white/80">Personal</p>
+          <p className="mt-1.5 text-[7.5px] font-medium text-white/80">Personal</p>
           <div className={`mt-1 overflow-hidden ${CARD}`}>
             <AutomationRow rule="When I Get a Message Containing ‘LKR’" name="LKR Automation" tint="#e5c04b" />
             <div className="animate-[fade-up_.5s_ease_both]" style={{ animationDelay: '900ms' }}>
@@ -120,7 +120,7 @@ function EditorHeader() {
   return (
     <div className="flex items-center gap-1.5">
       <GlassButton><ChevronLeft size={9} /></GlassButton>
-      <span className="flex flex-1 items-center justify-center gap-1 text-[8px] font-semibold text-white">New Automation <ChevronDown size={7} className="text-white/50" /></span>
+      <span className="flex flex-1 items-center justify-center gap-1 text-[8px] font-medium text-white">New Automation <ChevronDown size={7} className="text-white/50" /></span>
       <span className="size-[18px]" />
     </div>
   );
@@ -146,7 +146,7 @@ function TriggerScreen({ show }: { show: boolean }) {
       <TriggerCard typed={show} />
       <p className="mt-3 text-center text-[7px] text-white/40">Add actions from below to run when it happens.</p>
       <span className="absolute inset-x-2.5 bottom-6 flex h-[24px] items-center justify-end">
-        <span className="relative flex h-[20px] items-center rounded-full bg-[#0a84ff] px-3 text-[7.5px] font-semibold text-white">
+        <span className="relative flex h-[20px] items-center rounded-full bg-[#0a84ff] px-3 text-[7.5px] font-medium text-white">
           Next
           {show ? <Tap className="left-1/2 top-1/2" /> : null}
         </span>

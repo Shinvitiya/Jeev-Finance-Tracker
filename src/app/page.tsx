@@ -36,7 +36,7 @@ export default function Home() {
             content: (
               <>
                 <p className="text-[13px] text-muted">Spent</p>
-                <Money minor={summary.netSpendMinor} className="mt-1 block text-[34px] font-medium leading-none tracking-tight text-ink" />
+                <Money minor={summary.netSpendMinor} className="mt-1 block text-[40px] font-normal leading-none tracking-[-0.02em] text-ink" />
                 <p className="mt-2 text-[12px] text-muted">
                   <span className="font-mono tabular-nums">{formatMoney(perDay)}</span> a day on average
                 </p>
@@ -49,7 +49,7 @@ export default function Home() {
             content: (
               <>
                 <p className="text-[13px] text-muted">Received</p>
-                <Money minor={summary.incomeMinor} className="mt-1 block text-[34px] font-medium leading-none tracking-tight text-ink" />
+                <Money minor={summary.incomeMinor} className="mt-1 block text-[40px] font-normal leading-none tracking-[-0.02em] text-ink" />
                 <p className="mt-2 text-[12px] text-muted">
                   <span className="font-mono tabular-nums">{formatMoney(incomePerDay)}</span> a day on average
                 </p>
@@ -63,16 +63,16 @@ export default function Home() {
       <div className="mb-2 grid grid-cols-2 gap-3">
         <Card>
           <p className="text-[12px] text-muted">Money in</p>
-          <Money minor={summary.incomeMinor} className="mt-1 block text-[15px] font-medium text-income" />
+          <Money minor={summary.incomeMinor} className="mt-2 block text-[20px] font-normal text-income" />
         </Card>
         <Card>
           <p className="text-[12px] text-muted">Money out</p>
-          <Money minor={summary.expenseMinor} className="mt-1 block text-[15px] font-medium" />
+          <Money minor={summary.expenseMinor} className="mt-2 block text-[20px] font-normal" />
         </Card>
       </div>
 
       {summary.reviewCount ? (
-        <TabLink href="/activity?review=1" className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 transition-colors hover:bg-surface-alt">
+        <TabLink href="/activity?review=1" className="mt-3 flex items-center gap-3 rounded-[20px] bg-surface px-5 py-4 transition-colors hover:bg-surface-alt">
           <span className="size-1.5 rounded-full bg-accent" aria-hidden />
           <span className="flex-1 text-[14px]">{summary.reviewCount} transaction{summary.reviewCount === 1 ? '' : 's'} to review</span>
           <ChevronRight size={16} className="text-subtle" />
@@ -108,7 +108,7 @@ export default function Home() {
       </Card>
 
       <SectionTitle title="Accounts" action="Manage" href="/accounts" />
-      <Card className="divide-y divide-line px-4 py-0">
+      <Card className="divide-y divide-line px-5 py-0">
         {displays.map(({ account, amountMinor, label }) => (
           <TabLink key={account.id} href={`/accounts?account=${encodeURIComponent(account.id)}`} className="flex items-center gap-3 py-3">
             <CardThumbnail bankName={account.bank_name} />

@@ -139,7 +139,7 @@ function networkLabel(network: CardNetwork): string {
 export function CardNetworkMark({ network, dark = false }: { network: CardNetwork | null | undefined; dark?: boolean }) {
   if (!network) return null;
   // Text stands in whenever the logo file is absent (the folder is optional, and so is each file in it).
-  const text = <span className={`text-[13px] font-semibold tracking-tight ${dark ? 'text-white/85' : 'text-black/70'}`}>{networkLabel(network)}</span>;
+  const text = <span className={`text-[13px] font-medium ${dark ? 'text-white/85' : 'text-black/70'}`}>{networkLabel(network)}</span>;
   if (!HAS_BUNDLED_LOGOS) return text;
   const mark = NETWORK_MARKS[network];
   return <FileImage src={mark.src} alt={networkLabel(network)} width={mark.height * 4} height={mark.height} className="w-auto max-w-[96px] object-contain" style={{ height: mark.height }}

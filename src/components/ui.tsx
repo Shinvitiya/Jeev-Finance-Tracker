@@ -14,7 +14,7 @@ export function Screen({ children }: { children: React.ReactNode }) {
 export function Header({ title, right }: { title: string; right?: React.ReactNode }) {
   return (
     <header className="mb-5 flex h-11 items-center justify-between gap-3">
-      <h1 className="text-[17px] font-semibold tracking-tight text-ink">{title}</h1>
+      <h1 className="text-[20px] font-medium text-ink">{title}</h1>
       <div className="flex items-center gap-2">{right}</div>
     </header>
   );
@@ -23,7 +23,7 @@ export function Header({ title, right }: { title: string; right?: React.ReactNod
 export function IconButton({ label, onClick, children, disabled }: { label: string; onClick?: () => void; children: React.ReactNode; disabled?: boolean }) {
   return (
     <button type="button" aria-label={label} onClick={onClick} disabled={disabled}
-      className="flex size-8 items-center justify-center rounded-full bg-surface-alt text-ink transition-colors hover:bg-line disabled:opacity-30">
+      className="flex size-9 items-center justify-center rounded-full bg-surface-alt text-ink transition-colors hover:bg-line disabled:opacity-30">
       {children}
     </button>
   );
@@ -31,14 +31,14 @@ export function IconButton({ label, onClick, children, disabled }: { label: stri
 
 /** A flat panel. Kept subtle: Linear groups content with spacing and labels, not heavy boxes. */
 export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-xl border border-line bg-surface p-4 ${className}`}>{children}</section>;
+  return <section className={`rounded-[20px] bg-surface p-5 ${className}`}>{children}</section>;
 }
 
 /** Small grey group label, like Linear's "Favorites" / "Teams". */
 export function SectionTitle({ title, action, href }: { title: string; action?: string; href?: string }) {
   return (
-    <div className="mb-1.5 mt-6 flex items-center justify-between px-1">
-      <h2 className="text-[12px] font-medium text-subtle">{title}</h2>
+    <div className="mb-2 mt-8 flex items-center justify-between px-1">
+      <h2 className="text-[13px] text-muted">{title}</h2>
       {action && href ? (() => {
         const Anchor = isTabRoot(pathOf(href)) ? TabLink : Link;
         return <Anchor href={href} className="flex items-center text-[12px] font-medium text-muted hover:text-ink">{action}<ChevronRight size={13} /></Anchor>;
@@ -75,7 +75,7 @@ export function TransactionItem({ item, category, account, transferAccount }: { 
   return (
     <Link href={`/transaction/${item.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-alt active:bg-surface-alt">
       {cardPayment ? (
-        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-expense/15"><CreditCard size={15} className="text-expense" /></span>
+        <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-alt"><CreditCard size={15} className="text-muted" /></span>
       ) : <MerchantLogo merchant={item.merchant} category={category} size={28} />}
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 truncate text-[14px] font-medium text-ink">

@@ -118,7 +118,7 @@ export function InstallPrompt() {
         <header className="mt-4 flex items-center gap-3">
           <Image src="/icons/icon-192.png" alt="" width={40} height={40} unoptimized className="size-10 rounded-[10px]" />
           <div className="min-w-0 flex-1">
-            <h2 id="install-title" className="text-[17px] font-semibold tracking-tight text-ink">Install Jeev</h2>
+            <h2 id="install-title" className="text-[17px] font-medium text-ink">Install Jeev</h2>
             <p className="text-[13px] text-muted">
               {canInstallDirectly ? 'Add it to your home screen in one tap' : 'Opens full screen and works offline'}
             </p>
@@ -220,9 +220,9 @@ function MiniJeev() {
   const bars = [30, 22, 64, 86, 40, 26, 48];
   return (
     <div className="px-3 pt-1">
-      <p className="text-[9px] font-semibold text-ink">Home</p>
+      <p className="text-[9px] font-medium text-ink">Home</p>
       <p className="mt-2.5 text-[6.5px] text-muted">Spent</p>
-      <p className="font-mono text-[14px] font-medium tracking-tight text-ink">LKR 30,519.00</p>
+      <p className="font-mono text-[14px] font-medium text-ink">LKR 30,519.00</p>
       <div className="mt-2 flex h-14 items-end gap-[3px]">
         {bars.map((height, index) => (
           <span key={index} className={`flex-1 rounded-[1.5px] ${index === bars.length - 1 ? 'bg-accent' : 'bg-surface-alt'}`} style={{ height: `${height}%` }} />
@@ -311,7 +311,7 @@ function IPhoneMockup({ step, host }: { step: number; host: string }) {
             <div className="flex items-center gap-2 px-1">
               <Image src="/icons/icon-192.png" alt="" width={22} height={22} unoptimized className="size-[22px] rounded-[5px]" />
               <div>
-                <p className="text-[8px] font-semibold text-white">Jeev</p>
+                <p className="text-[8px] font-medium text-white">Jeev</p>
                 <p className="text-[6.5px] text-white/50">{host || 'jeev.app'}</p>
               </div>
             </div>
@@ -339,8 +339,8 @@ function IPhoneMockup({ step, host }: { step: number; host: string }) {
           <Layer show={step === 2} className="inset-x-0 bottom-0 top-6 z-30 rounded-t-[14px] bg-[#1c1c1e]">
             <div className="flex items-center justify-between px-3 py-2.5 text-[7.5px]">
               <span className="text-[#0a84ff]">Cancel</span>
-              <span className="font-semibold text-white">Add to Home Screen</span>
-              <span className="relative font-semibold text-[#0a84ff]">
+              <span className="font-medium text-white">Add to Home Screen</span>
+              <span className="relative font-medium text-[#0a84ff]">
                 Add
                 {step === 2 ? <Tap className="left-1/2 top-1/2" /> : null}
               </span>

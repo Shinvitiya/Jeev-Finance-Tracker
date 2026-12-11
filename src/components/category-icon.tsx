@@ -15,17 +15,16 @@ export function categoryColor(category?: CategoryRow | null): string {
   return category?.color ?? '#8A8F98';
 }
 
-/** A colored glyph on a faint tint of the same color, in the style of Linear's project icons. */
+/** A quiet line glyph on a raised tile; the category colour lives in the bars and dots, not here. */
 export function CategoryIcon({ category, size = 28 }: { category?: CategoryRow | null; size?: number }) {
   const Icon = ICONS[category?.icon ?? 'Tag'] ?? Tag;
-  const color = categoryColor(category);
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-md"
-      style={{ width: size, height: size, backgroundColor: `${color}1F` }}
+      className="inline-flex shrink-0 items-center justify-center rounded-[10px] bg-surface-alt"
+      style={{ width: size, height: size }}
       aria-hidden
     >
-      <Icon size={Math.round(size * 0.55)} color={color} strokeWidth={2} />
+      <Icon size={Math.round(size * 0.55)} className="text-ink/80" strokeWidth={1.5} />
     </span>
   );
 }

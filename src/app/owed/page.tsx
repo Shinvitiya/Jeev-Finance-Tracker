@@ -28,7 +28,7 @@ export default function Owed() {
 
       <section className="mb-2">
         <p className="text-[13px] text-muted">Still to receive</p>
-        <div className="mt-1"><Totals totals={outstandingByCurrency(ious, 'lent')} className="text-[28px] font-medium leading-none tracking-tight text-ink" /></div>
+        <div className="mt-1"><Totals totals={outstandingByCurrency(ious, 'lent')} className="text-[32px] font-normal leading-none text-ink" /></div>
         <p className="mt-2 text-[12px] text-muted">Not counted as income until you mark it received</p>
       </section>
 

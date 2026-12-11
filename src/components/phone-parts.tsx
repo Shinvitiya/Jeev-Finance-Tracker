@@ -31,7 +31,7 @@ export function Layer({ show, from = 'bottom', className = '', children }: { sho
 /** Time on the left; signal and battery on the right. */
 export function StatusBar({ className }: { className: string }) {
   return (
-    <div className={`absolute inset-x-0 top-0 z-40 flex items-center justify-between text-[8px] font-semibold text-white ${className}`}>
+    <div className={`absolute inset-x-0 top-0 z-40 flex items-center justify-between text-[8px] font-medium text-white ${className}`}>
       <span>9:41</span>
       <span className="flex items-center gap-[3px]">
         <span className="flex items-end gap-[1px]">
