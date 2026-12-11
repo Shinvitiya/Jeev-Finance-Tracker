@@ -19,12 +19,12 @@ const COPY: Record<IouKind, { who: string; placeholder: string; account: string;
   lent: {
     who: 'Who owes you', placeholder: 'A friend, or a client',
     account: 'Lent from',
-    accountHint: 'Pick the account the money came out of and its balance drops. Leave it empty for money you are yet to be paid, like a client’s invoice.',
+    accountHint: 'Optional. Note which account the money came from. It is only a reminder and never changes a balance. Leave it empty for money you are yet to be paid, like a client’s invoice.',
   },
   borrowed: {
     who: 'Who you owe', placeholder: 'Who lent it to you',
     account: 'Received into',
-    accountHint: 'Pick the account the money arrived in and its balance goes up. Leave it empty if it never went through an account.',
+    accountHint: 'Optional. Note which account the money arrived in. It is only a reminder and never changes a balance. Leave it empty if it never went through an account.',
   },
 };
 
@@ -49,7 +49,9 @@ function Payments({ iou }: { iou: IouRow }) {
     const minor = parseMoney(amount);
     if (minor == null || minor <= 0) return setError('Enter an amount greater than zero');
     if (minor > left) return setError(`That is more than the ${formatMoney(left, iou.currency)} outstanding`);
-    payIou(iou.id, { amountMinor: minor, accountId, countAsIncome: lent && income });
+    // The account only matters when the payment is counted as income, which adds an income transaction to it.
+    const counted = lent && income;
+    payIou(iou.id, { amountMinor: minor, accountId: counted ? accountId : null, countAsIncome: counted });
     setError(null);
     setAmount(formatMoneyInput(left - minor));
   }
@@ -74,7 +76,7 @@ function Payments({ iou }: { iou: IouRow }) {
               <li key={`${p.at}-${index}`} className="flex items-center gap-3 py-2.5 text-[13px]">
                 <span className="min-w-0 flex-1">
                   <span className="block"><Money minor={p.amount_minor} currency={iou.currency} /></span>
-                  <span className="block truncate text-[12px] text-muted">{shortDate(p.at)} · {accountName(p.account_id)}{p.transaction_id ? ' · counted as income' : ''}</span>
+                  <span className="block truncate text-[12px] text-muted">{shortDate(p.at)}{p.transaction_id ? ` · counted as income in ${accountName(p.account_id)}` : ''}</span>
                 </span>
                 <button type="button" onClick={() => undo(index)} className="text-[12px] font-medium text-muted hover:text-ink">Undo</button>
               </li>
@@ -89,11 +91,15 @@ function Payments({ iou }: { iou: IouRow }) {
           <Label>Amount ({iou.currency})</Label>
           <input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`${inputClass} font-mono text-[18px] tabular-nums`} />
           <Hint>Part of it is fine. What is left stays on the list.</Hint>
-          <Label>{lent ? 'Received into' : 'Paid from'}</Label>
-          <div className="mb-5"><AccountChips accounts={pickable} value={accountId} onChange={setAccountId} /></div>
           {lent ? (
             <SwitchRow checked={income} onChange={setIncome} title="Count as income"
-              body={income ? 'Adds it to Money in and Activity. Right for a client paying you.' : 'Only moves the balance. Right for a friend paying you back, which isn’t earnings.'} />
+              body={income ? 'Adds it to Money in and Activity, and to the account below. Right for a client paying you.' : 'Only ticks it off the list. No balance changes, which suits a friend paying you back.'} />
+          ) : <Hint>This only ticks it off the list. No balance changes.</Hint>}
+          {lent && income ? (
+            <>
+              <Label>Received into</Label>
+              <div className="mb-5"><AccountChips accounts={pickable} value={accountId} onChange={setAccountId} /></div>
+            </>
           ) : null}
           {error ? <p role="alert" className="mb-3 text-[13px] text-expense">{error}</p> : null}
           <button type="button" onClick={submit} className="h-11 w-full rounded-lg bg-ink text-[14px] font-medium text-background transition-transform active:scale-[.98]">{lent ? 'Mark received' : 'Mark paid back'}</button>

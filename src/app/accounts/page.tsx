@@ -105,8 +105,8 @@ function AccountDetails({ display }: { display: AccountDisplay }) {
  * and shows its details; the rest drop away until you tap Done.
  */
 export default function Accounts() {
-  const { accounts, transactions, ious, reorderAccounts } = useFinance();
-  const displays = accountDisplays(accounts, transactions, ious);
+  const { accounts, transactions, reorderAccounts } = useFinance();
+  const displays = accountDisplays(accounts, transactions);
   // Home's account rows link here with ?account=<id> to open that card's details. The provider renders pages only in the browser, so window exists.
   const [selectedId, setSelectedId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('account'));
   const selected = displays.find(d => d.account.id === selectedId) ?? null;

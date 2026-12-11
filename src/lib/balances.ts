@@ -1,8 +1,7 @@
 import { accountBalance } from '@/core/account-balances';
 import { creditCardStatus } from '@/core/credit-card';
-import { iouAccountEvents } from '@/core/ious';
 import { accountChanges } from '@/core/summary';
-import type { AccountRow, IouRow, TransactionRow } from '@/core/types';
+import type { AccountRow, TransactionRow } from '@/core/types';
 
 export interface AccountDisplay {
   account: AccountRow;
@@ -14,12 +13,11 @@ export interface AccountDisplay {
 }
 
 /**
- * Balance shown for each account: estimated from transactions and from money lent or borrowed (`ious`), or amount owed for
- * credit cards.
+ * Balance shown for each account: estimated from transactions, or amount owed for credit cards. Money lent or borrowed (the Owed
+ * list) is only a reminder and never touches a balance.
  */
-export function accountDisplays(accounts: AccountRow[], transactions: TransactionRow[], ious: readonly IouRow[] = []): AccountDisplay[] {
+export function accountDisplays(accounts: AccountRow[], transactions: TransactionRow[]): AccountDisplay[] {
   const allChanges = accountChanges(transactions);
-  const events = iouAccountEvents(ious);
   return accounts.map(account => {
     if (account.type === 'credit') {
       const status = creditCardStatus(account, transactions);
@@ -28,10 +26,7 @@ export function accountDisplays(accounts: AccountRow[], transactions: Transactio
     // A balance read from the bank already includes everything up to that moment, so only later transactions adjust it.
     const reportedAt = account.last_reported_balance_minor != null ? account.balance_as_of : null;
     const changes = reportedAt ? accountChanges(transactions.filter(t => t.occurred_at > reportedAt)) : allChanges;
-    const lending = events
-      .filter(e => e.accountId === account.id && e.currency === account.currency && (!reportedAt || e.at > reportedAt))
-      .reduce((total, e) => total + e.deltaMinor, 0);
-    const balance = accountBalance(account, (changes[account.id] ?? 0) + lending);
+    const balance = accountBalance(account, changes[account.id] ?? 0);
     const label = { reported: 'Last reported', estimated: 'Estimated', starting: 'Starting', unknown: 'Balance not set' }[balance.kind];
     return { account, amountMinor: balance.amountMinor, label };
   });

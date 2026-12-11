@@ -34,7 +34,7 @@ export interface PaymentInput {
 
 /**
  * Records a full or part payment. When it counts as income this also makes the income transaction, and the payment points at
- * it; otherwise the payment's own account carries the balance effect (see `iouAccountEvents`), never both.
+ * it. Otherwise the payment only ticks it off the list: an IOU is a reminder and never changes a balance by itself.
  */
 export function recordPayment(iou: IouRow, input: PaymentInput, transactionId: string): { iou: IouRow; transaction: TransactionRow | null } {
   const left = outstandingMinor(iou);
@@ -53,26 +53,6 @@ export function removePayment(iou: IouRow, index: number, now: string): { iou: I
   if (index < 0 || index >= payments.length) return { iou, transactionId: null };
   const [removed] = payments.splice(index, 1);
   return { iou: { ...iou, payments_json: JSON.stringify(payments), updated_at: now }, transactionId: removed.transaction_id };
-}
-
-/** A change to an account's balance caused by an IOU, with when it happened (so a bank-reported balance can ignore older ones). */
-export interface BalanceEvent { accountId: string; currency: string; deltaMinor: number; at: string }
-
-/**
- * The balance effect of every IOU: lending takes money out of the account it was lent from, borrowing puts it into the one it
- * arrived in, and each payment moves it back the other way. A payment that was counted as income is left out, because its
- * income transaction already moves the balance.
- */
-export function iouAccountEvents(ious: readonly IouRow[]): BalanceEvent[] {
-  const events: BalanceEvent[] = [];
-  for (const iou of ious) {
-    const out = iou.kind === 'lent' ? -1 : 1;
-    if (iou.account_id) events.push({ accountId: iou.account_id, currency: iou.currency, deltaMinor: out * iou.amount_minor, at: iou.opened_at });
-    for (const payment of parsePayments(iou.payments_json)) {
-      if (payment.account_id && payment.transaction_id == null) events.push({ accountId: payment.account_id, currency: iou.currency, deltaMinor: -out * payment.amount_minor, at: payment.at });
-    }
-  }
-  return events;
 }
 
 /** What is still outstanding for one kind of IOU, added up per currency. */

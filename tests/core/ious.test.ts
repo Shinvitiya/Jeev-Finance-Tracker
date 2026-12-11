@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildIou, iouAccountEvents, iouProblem, isSettled, outstandingByCurrency, outstandingMinor, paidMinor, parsePayments, recordPayment, removePayment, type IouInput } from '../../src/core/ious';
+import { buildIou, iouProblem, isSettled, outstandingByCurrency, outstandingMinor, paidMinor, parsePayments, recordPayment, removePayment, type IouInput } from '../../src/core/ious';
 import type { AccountRow, IouRow, TransactionRow } from '../../src/core/types';
 import { accountDisplays } from '../../src/lib/balances';
 
@@ -58,24 +58,6 @@ describe('income', () => {
   });
 });
 
-describe('iouAccountEvents', () => {
-  it('lending takes money out of the account, and a payment puts it back', () => {
-    const paid = recordPayment(iou(), pay(200000, { accountId: 'a2' }), 't1').iou;
-    assert.deepEqual(iouAccountEvents([paid]).map(e => [e.accountId, e.deltaMinor]), [['a1', -500000], ['a2', 200000]]);
-  });
-  it('borrowing puts money into the account, and paying back takes it out', () => {
-    const repaid = recordPayment(iou({ kind: 'borrowed' }), pay(100000), 't1').iou;
-    assert.deepEqual(iouAccountEvents([repaid]).map(e => e.deltaMinor), [500000, -100000]);
-  });
-  it('has no effect for money that never touched an account, such as an unpaid client invoice', () => {
-    assert.deepEqual(iouAccountEvents([iou({ account_id: null })]), []);
-  });
-  it('leaves out a payment counted as income, since its transaction moves the balance', () => {
-    const counted = recordPayment(iou({ account_id: null }), pay(1000, { countAsIncome: true }), 't1').iou;
-    assert.deepEqual(iouAccountEvents([counted]), []);
-  });
-});
-
 describe('outstandingByCurrency', () => {
   it('adds up only what is still open, per currency and kind', () => {
     const list = [iou(), iou({ id: 'i2', amount_minor: 100, currency: 'USD' }), iou({ id: 'i3', kind: 'borrowed', amount_minor: 7 }),
@@ -87,21 +69,16 @@ describe('outstandingByCurrency', () => {
 
 describe('account balances', () => {
   const account = { id: 'a1', type: 'savings', currency: 'LKR', starting_balance_minor: 1000000, last_reported_balance_minor: null, balance_as_of: null, created_at: T0, updated_at: T0 } as AccountRow;
-  const tx = [] as TransactionRow[];
-  it('go down by what was lent and recover as it is paid back', () => {
-    const lent = iou();
-    assert.equal(accountDisplays([account], tx, [lent])[0].amountMinor, 500000);
-    const part = recordPayment(lent, pay(200000), 't1').iou;
-    assert.equal(accountDisplays([account], tx, [part])[0].amountMinor, 700000);
+  const income = (amountMinor: number): TransactionRow => ({ id: 't', account_id: 'a1', direction: 'income', amount_minor: amountMinor, currency: 'LKR', review_status: 'confirmed', occurred_at: T1, transfer_account_id: null }) as TransactionRow;
+  it('are not touched by money lent or borrowed, which is only a reminder', () => {
+    // accountDisplays takes no IOUs at all, so lending from this account leaves its funds as they were.
+    assert.equal(accountDisplays([account], [])[0].amountMinor, 1000000);
   });
-  it('ignore lending that happened before a balance the bank reported', () => {
-    const reported = { ...account, last_reported_balance_minor: 800000, balance_as_of: '2026-12-02T00:00:00.000Z' } as AccountRow;
-    assert.equal(accountDisplays([reported], tx, [iou()])[0].amountMinor, 800000);
-    const later = iou({ opened_at: '2026-12-03T00:00:00.000Z' });
-    assert.equal(accountDisplays([reported], tx, [later])[0].amountMinor, 300000);
-  });
-  it('skip an IOU in a different currency from the account', () => {
-    assert.equal(accountDisplays([account], tx, [iou({ currency: 'USD' })])[0].amountMinor, 1000000);
+  it('only change when a payment is explicitly counted as income, through its transaction', () => {
+    const counted = recordPayment(iou(), pay(200000, { countAsIncome: true }), 't1');
+    assert.equal(counted.transaction?.direction, 'income');
+    assert.equal(accountDisplays([account], [income(200000)])[0].amountMinor, 1200000);
+    assert.equal(recordPayment(iou(), pay(200000), 't2').transaction, null);
   });
 });
 
