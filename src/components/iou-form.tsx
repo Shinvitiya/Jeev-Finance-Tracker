@@ -109,11 +109,15 @@ function Payments({ iou }: { iou: IouRow }) {
   );
 }
 
-export function IouForm({ existing }: { existing?: IouRow }) {
+/**
+ * The form for one entry. A new entry opened from the To receive or To pay back page passes that page's `kind`, which fixes the
+ * type; with neither, as when editing, the type can still be changed until something has been paid.
+ */
+export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind?: IouKind }) {
   const router = useRouter();
   const { accounts, saveIou, deleteIou } = useFinance();
   const { confirm, dialog } = useConfirm();
-  const [kind, setKind] = useState<IouKind>(existing?.kind ?? 'lent');
+  const [kind, setKind] = useState<IouKind>(existing?.kind ?? fixedKind ?? 'lent');
   const [person, setPerson] = useState(existing?.person ?? '');
   const [amount, setAmount] = useState(existing ? formatMoneyInput(existing.amount_minor) : '');
   const [accountId, setAccountId] = useState<string | null>(existing ? existing.account_id : null);
@@ -157,7 +161,7 @@ export function IouForm({ existing }: { existing?: IouRow }) {
       <form onSubmit={save} noValidate>
         {existing ? <h2 className="mb-4 text-[14px] font-medium">Details</h2> : null}
         {/* The direction can't change once something has been paid: the payments mean the other way round. */}
-        {!existing || parsePayments(existing.payments_json).length === 0 ? (
+        {!fixedKind && (!existing || parsePayments(existing.payments_json).length === 0) ? (
           <>
             <Label>Type</Label>
             <div className="mb-5 flex gap-2">{KINDS.map(k => <Chip key={k.value} selected={kind === k.value} onClick={() => setKind(k.value)}>{k.label}</Chip>)}</div>
@@ -199,7 +203,7 @@ export function EditIou({ params }: { params: Promise<{ id: string }> }) {
       <Screen>
         <h1 className="mb-2 text-[17px] font-semibold">Not found</h1>
         <p className="mb-6 text-muted">It may have been deleted.</p>
-        <TabLink href="/owed" className="font-medium text-accent">Back to owed</TabLink>
+        <TabLink href="/owed" className="font-medium text-accent">Back to the list</TabLink>
       </Screen>
     );
   }

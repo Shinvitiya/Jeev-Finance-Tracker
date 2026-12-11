@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, Cloud, GraduationCap, HandCoins, Loader2, LogOut, MessageSquareText, Repeat, Sparkles, SquarePlus, Tags, UserPlus, Wallet, WandSparkles, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, Cloud, GraduationCap, HandCoins, Loader2, LogOut, MessageSquareText, Repeat, Sparkles, SquarePlus, Tags, UserPlus, Wallet, WandSparkles, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Card, Header, Screen, SectionTitle } from '@/components/ui';
@@ -157,7 +157,8 @@ export default function Settings() {
       <SectionTitle title="Money" />
       <Card className="mb-4 divide-y divide-line py-0">
         <Row icon={Wallet} title="Accounts" body="Banks, cards and cash" href="/accounts" />
-        <Row icon={HandCoins} title="Owed" body="Money you lent, borrowed or are waiting to be paid" href="/owed" />
+        <Row icon={HandCoins} title="To receive" body="Money you lent or are waiting to be paid" href="/owed" />
+        <Row icon={ArrowUpRight} title="To pay back" body="Money you borrowed and still owe" href="/to-pay" />
         <Row icon={Repeat} title="Recurring" body="Subscriptions and instalment plans" href="/recurring" />
         <Row icon={Tags} title="Merchants" body="Fix a merchant's name, category or logo" href="/settings/merchants" />
       </Card>

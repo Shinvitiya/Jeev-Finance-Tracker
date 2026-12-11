@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, HandCoins, Repeat } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, HandCoins, Repeat } from 'lucide-react';
 import Link from 'next/link';
 import { monthlySchedule } from '@/core/bill-schedule';
 import { billStatus, dueLabel, nextDueDate } from '@/core/bills';
@@ -14,6 +14,7 @@ export function ComingUp() {
   const { ious, bills } = useFinance();
   const lent = ious.filter(i => i.kind === 'lent' && !isSettled(i));
   const owed = outstandingByCurrency(ious, 'lent').LKR ?? 0;
+  const borrowed = ious.filter(i => i.kind === 'borrowed' && !isSettled(i));
   const owe = outstandingByCurrency(ious, 'borrowed').LKR ?? 0;
   const active = bills.filter(b => billStatus(b) === 'active').sort((a, b) => nextDueDate(a)!.localeCompare(nextDueDate(b)!));
   const next = active[0];
@@ -32,10 +33,20 @@ export function ComingUp() {
             <span className="block text-[14px]">To receive</span>
             <span className="block truncate text-[12px] text-muted">
               {lent.length ? `${lent.length} ${lent.length === 1 ? 'person owes' : 'people owe'} you` : 'Nobody owes you'}
-              {owe > 0 ? <> · you owe <Money minor={owe} /></> : null}
             </span>
           </span>
           <Money minor={owed} className={`text-[13px] ${owed > 0 ? 'text-income' : 'text-subtle'}`} />
+          <ChevronRight size={16} className="text-subtle" />
+        </Link>
+        <Link href="/to-pay" className="flex items-center gap-3 py-3">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-alt"><ArrowUpRight size={16} className="text-muted" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px]">To pay back</span>
+            <span className="block truncate text-[12px] text-muted">
+              {borrowed.length ? `${borrowed.length} ${borrowed.length === 1 ? 'person' : 'people'} you owe` : 'You owe nobody'}
+            </span>
+          </span>
+          <Money minor={owe} className={`text-[13px] ${owe > 0 ? 'text-expense' : 'text-subtle'}`} />
           <ChevronRight size={16} className="text-subtle" />
         </Link>
         <Link href="/recurring" className="flex items-center gap-3 py-3">

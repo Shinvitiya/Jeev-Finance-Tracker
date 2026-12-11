@@ -27,7 +27,7 @@ export function TabBar() {
   // Full-screen forms get the whole viewport; they have their own close button.
   if (pathname.startsWith('/transaction') || pathname.startsWith('/budgets/')) return null;
   // The same for the owed and recurring forms (the lists themselves keep the bar).
-  if (/^\/(owed|recurring)\/./.test(pathname)) return null;
+  if (/^\/(owed|to-pay|recurring)\/./.test(pathname)) return null;
   // The sign-in screen is shown to people who aren't in the app yet.
   if (pathname === '/sign-in') return null;
   return (
