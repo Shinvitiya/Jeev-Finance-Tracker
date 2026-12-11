@@ -7,9 +7,61 @@ import { Collapse } from '@/components/collapse';
 import { useFinance } from '@/components/finance-provider';
 import { MerchantLogo } from '@/components/logos';
 import { Card, EmptyState, Header, Money, Screen, SectionTitle } from '@/components/ui';
-import { billStatus, dueLabel, monthlyMinor, nextDueDate, remainingMinor, scheduleLabel } from '@/core/bills';
+import { monthlySchedule, type ScheduleMonth } from '@/core/bill-schedule';
+import { billStatus, dueLabel, formatDay, monthlyMinor, nextDueDate, remainingMinor, scheduleLabel } from '@/core/bills';
+import { monthTitle } from '@/core/calendar';
 import { daysBetween, todayLocal } from '@/core/local-date';
 import type { BillRow, CategoryRow } from '@/core/types';
+
+/** An amount per currency, such as "LKR 7,000.00 + USD 10.00". */
+function Amounts({ byCurrency, className }: { byCurrency: Record<string, number>; className?: string }) {
+  const entries = Object.entries(byCurrency);
+  return (
+    <span className={className}>
+      {entries.map(([currency, minor], i) => <span key={currency}>{i ? ' + ' : ''}<Money minor={minor} currency={currency} /></span>)}
+    </span>
+  );
+}
+
+/** One month of the schedule: what falls due in total, then each payment with whether it is still to be paid. */
+function MonthCard({ item, categories, today }: { item: ScheduleMonth; categories: CategoryRow[]; today: string }) {
+  const left = Object.values(item.leftTotals).some(minor => minor > 0);
+  return (
+    <Card className="mb-3 px-4 py-3">
+      <div className="mb-1 flex items-baseline justify-between gap-3">
+        <h3 className="text-[14px] font-medium">{monthTitle(`${item.month}-01`)}</h3>
+        <Amounts byCurrency={item.totals} className="text-[14px] font-medium" />
+      </div>
+      {left ? (
+        <p className="mb-1 text-right text-[11px] text-subtle"><Amounts byCurrency={item.leftTotals} /> still to pay</p>
+      ) : <p className="mb-1 text-right text-[11px] text-subtle">All paid</p>}
+      <ul>
+        {item.payments.map(payment => {
+          const overdue = !payment.paid && payment.dueDate < today;
+          return (
+            <li key={`${payment.billId}-${payment.number}`}>
+              <Link href={`/recurring/${payment.billId}`} className={`-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-alt ${payment.paid ? 'opacity-45' : ''}`}>
+                <MerchantLogo merchant={payment.name} category={categories.find(c => c.id === payment.categoryId)} size={28} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px]">{payment.name}</span>
+                  <span className="block truncate text-[12px] text-muted">
+                    {formatDay(payment.dueDate, today)}{payment.of != null ? ` · Payment ${payment.number} of ${payment.of}` : ''}
+                  </span>
+                </span>
+                <span className="text-right">
+                  <Money minor={payment.amountMinor} currency={payment.currency} className="block text-[13px] font-medium" />
+                  <span className={`block text-[11px] ${payment.paid ? 'text-subtle' : overdue ? 'text-expense' : 'text-muted'}`}>
+                    {payment.paid ? 'Paid' : overdue ? 'Overdue' : 'To be paid'}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
 
 function BillItem({ bill, category, today }: { bill: BillRow; category?: CategoryRow; today: string }) {
   const due = nextDueDate(bill);
@@ -47,6 +99,7 @@ export default function Recurring() {
   const plans = active.filter(b => b.total_payments != null);
   const finished = bills.filter(b => billStatus(b) !== 'active');
   const categoryOf = (bill: BillRow) => categories.find(c => c.id === bill.category_id);
+  const schedule = monthlySchedule(bills, today);
 
   const monthly: Record<string, number> = {};
   for (const bill of active) monthly[bill.currency] = (monthly[bill.currency] ?? 0) + monthlyMinor(bill);
@@ -86,6 +139,13 @@ export default function Recurring() {
           ? plans.map(b => <BillItem key={b.id} bill={b} category={categoryOf(b)} today={today} />)
           : <EmptyState title="No instalment plans" body="Buy now, pay later plans that finish after a few payments" />}
       </Card>
+
+      {schedule.length ? (
+        <>
+          <SectionTitle title="Month by month" />
+          {schedule.map(item => <MonthCard key={item.month} item={item} categories={categories} today={today} />)}
+        </>
+      ) : null}
 
       {finished.length ? (
         <>

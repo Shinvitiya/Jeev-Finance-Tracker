@@ -1,5 +1,6 @@
+import { FreshForm } from '@/components/fresh-form';
 import { TransactionForm } from '@/components/transaction-form';
 
 export default function NewTransactionPage() {
-  return <TransactionForm />;
+  return <FreshForm><TransactionForm /></FreshForm>;
 }

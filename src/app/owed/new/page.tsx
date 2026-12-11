@@ -1,5 +1,6 @@
+import { FreshForm } from '@/components/fresh-form';
 import { IouForm } from '@/components/iou-form';
 
 export default function NewIouPage() {
-  return <IouForm />;
+  return <FreshForm><IouForm /></FreshForm>;
 }
