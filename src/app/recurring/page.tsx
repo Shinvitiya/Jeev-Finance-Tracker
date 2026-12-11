@@ -8,7 +8,7 @@ import { useFinance } from '@/components/finance-provider';
 import { MerchantLogo } from '@/components/logos';
 import { Card, EmptyState, Header, Money, Screen, SectionTitle } from '@/components/ui';
 import { monthlySchedule, type ScheduleMonth } from '@/core/bill-schedule';
-import { billStatus, dueLabel, formatDay, monthlyMinor, nextDueDate, remainingMinor, scheduleLabel } from '@/core/bills';
+import { billStatus, dueLabel, formatDay, nextDueDate, remainingMinor, scheduleLabel } from '@/core/bills';
 import { monthTitle } from '@/core/calendar';
 import { daysBetween, todayLocal } from '@/core/local-date';
 import type { BillRow, CategoryRow } from '@/core/types';
@@ -92,6 +92,7 @@ function BillItem({ bill, category, today }: { bill: BillRow; category?: Categor
 export default function Recurring() {
   const { bills, categories } = useFinance();
   const [showFinished, setShowFinished] = useState(false);
+  const [showLater, setShowLater] = useState(false);
   const today = todayLocal();
   const byDue = (a: BillRow, b: BillRow) => (nextDueDate(a) ?? '').localeCompare(nextDueDate(b) ?? '');
   const active = bills.filter(b => billStatus(b) === 'active').sort(byDue);
@@ -100,9 +101,13 @@ export default function Recurring() {
   const finished = bills.filter(b => billStatus(b) !== 'active');
   const categoryOf = (bill: BillRow) => categories.find(c => c.id === bill.category_id);
   const schedule = monthlySchedule(bills, today);
+  const laterMonths = schedule.filter(m => m.later);
 
-  const monthly: Record<string, number> = {};
-  for (const bill of active) monthly[bill.currency] = (monthly[bill.currency] ?? 0) + monthlyMinor(bill);
+  // What is still unpaid this month, and separately anything unpaid from earlier months (the schedule only reaches back to those while something is overdue).
+  const thisMonth = today.slice(0, 7);
+  const leftThisMonth = schedule.find(m => m.month === thisMonth)?.leftTotals ?? {};
+  const overdue: Record<string, number> = {};
+  for (const m of schedule.filter(m => m.month < thisMonth)) for (const [currency, minor] of Object.entries(m.leftTotals)) overdue[currency] = (overdue[currency] ?? 0) + minor;
   const dueThisWeek = active.filter(b => daysBetween(today, nextDueDate(b)!) <= 7).length;
   const planLeft: Record<string, number> = {};
   for (const bill of plans) planLeft[bill.currency] = (planLeft[bill.currency] ?? 0) + (remainingMinor(bill) ?? 0);
@@ -114,14 +119,15 @@ export default function Recurring() {
       } />
 
       <section className="mb-2">
-        <p className="text-[13px] text-muted">Costs about, a month</p>
+        <p className="text-[13px] text-muted">Left to be paid this month</p>
         <div className="mt-1">
-          {Object.keys(monthly).length
-            ? Object.entries(monthly).map(([currency, minor]) => <Money key={currency} minor={minor} currency={currency} className="block text-[28px] font-medium leading-none tracking-tight text-ink" />)
+          {Object.keys(leftThisMonth).length
+            ? Object.entries(leftThisMonth).map(([currency, minor]) => <Money key={currency} minor={minor} currency={currency} className="block text-[28px] font-medium leading-none tracking-tight text-ink" />)
             : <Money minor={0} className="block text-[28px] font-medium leading-none tracking-tight text-ink" />}
         </div>
         <p className="mt-2 text-[12px] text-muted">
           {dueThisWeek ? `${dueThisWeek} due in the next 7 days` : 'Nothing due in the next 7 days'}
+          {Object.entries(overdue).filter(([, minor]) => minor > 0).map(([currency, minor]) => <span key={`overdue-${currency}`} className="text-expense"> · <Money minor={minor} currency={currency} /> overdue</span>)}
           {Object.entries(planLeft).filter(([, minor]) => minor > 0).map(([currency, minor]) => <span key={currency}> · <Money minor={minor} currency={currency} /> left on plans</span>)}
         </p>
       </section>
@@ -143,7 +149,18 @@ export default function Recurring() {
       {schedule.length ? (
         <>
           <SectionTitle title="Month by month" />
-          {schedule.map(item => <MonthCard key={item.month} item={item} categories={categories} today={today} />)}
+          {schedule.filter(m => !m.later).map(item => <MonthCard key={item.month} item={item} categories={categories} today={today} />)}
+          {laterMonths.length ? (
+            <>
+              <button type="button" onClick={() => setShowLater(v => !v)} aria-expanded={showLater} className="mb-3 flex w-full items-center justify-between px-1 text-[12px] font-medium text-subtle">
+                <span>Later instalments ({laterMonths.length} month{laterMonths.length === 1 ? '' : 's'})</span>
+                <ChevronDown size={14} className={`transition-transform ${showLater ? 'rotate-180' : ''}`} />
+              </button>
+              <Collapse open={showLater}>
+                {laterMonths.map(item => <MonthCard key={item.month} item={item} categories={categories} today={today} />)}
+              </Collapse>
+            </>
+          ) : null}
         </>
       ) : null}
 
