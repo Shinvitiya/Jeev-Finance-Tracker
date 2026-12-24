@@ -81,7 +81,7 @@ export function PeriodMenu({ period, onChange, units = ['day', 'month', 'year'],
     <div ref={root} className="relative flex items-center gap-1" data-no-swipe={open ? '' : undefined}>
       {before}
       <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={toggle}
-        className={`flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1 text-sm font-medium ${period ? 'text-ink' : 'text-muted'} ${after ? 'min-w-28' : '-mr-1'}`}>
+        className={`flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-xl px-1 text-sm font-medium ${period ? 'text-ink' : 'text-muted'} ${after ? 'min-[360px]:min-w-28' : '-mr-1'}`}>
         {period ? periodLabel(period) : 'Any time'}<ChevronDown size={16} className={`text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
       {after}
@@ -137,13 +137,13 @@ export function MonthMenu({ month, onChange }: { month: Date; onChange: (month: 
   return <PeriodMenu period={periodOf('month', month)} units={['month']} onChange={next => onChange(parseLocalDate(next.date))} />;
 }
 
-/** The period menu between arrows that step to the one before or after. */
+/** The period menu between arrows that step to the one before or after. The narrowest phones have no room for the arrows beside the page's title. */
 export function PeriodSwitcher({ period, onChange }: { period: Period; onChange: (period: Period) => void }) {
   const next = shiftPeriod(period, 1);
   return (
     <PeriodMenu period={period} onChange={onChange}
-      before={<IconButton label={`Previous ${period.unit}`} onClick={() => onChange(shiftPeriod(period, -1))}><ChevronLeft size={16} /></IconButton>}
-      after={<IconButton label={`Next ${period.unit}`} disabled={next.date > todayLocal()} onClick={() => onChange(next)}><ChevronRight size={16} /></IconButton>} />
+      before={<span className="max-[359px]:hidden"><IconButton label={`Previous ${period.unit}`} onClick={() => onChange(shiftPeriod(period, -1))}><ChevronLeft size={16} /></IconButton></span>}
+      after={<span className="max-[359px]:hidden"><IconButton label={`Next ${period.unit}`} disabled={next.date > todayLocal()} onClick={() => onChange(next)}><ChevronRight size={16} /></IconButton></span>} />
   );
 }
 

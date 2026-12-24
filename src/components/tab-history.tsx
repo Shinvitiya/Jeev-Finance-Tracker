@@ -1,8 +1,10 @@
 'use client';
 
+import { ChevronLeft, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, type ComponentProps, type MouseEvent } from 'react';
+import { nextStack, stepsBackTo } from '@/core/history-stack';
 import { isTabRoot } from '@/core/tabs';
 
 /*
@@ -11,11 +13,12 @@ import { isTabRoot } from '@/core/tabs';
  * there's nothing to go back to and the swipe does nothing, which leaves sideways swipes free to move between tabs.
  * Sub pages still stack on the main page they were opened from, so the back swipe closes them.
  *
- * `depth` counts the sub pages stacked above the current main page. Opening a main page from a sub page first goes back
- * through them, so they don't stay behind it in the history.
+ * `stack` holds the sub pages open above the current main page. Opening a main page from a sub page first goes back through
+ * them, so they don't stay behind it in the history.
  */
-let depth = 0;
+let stack: string[] = [];
 let popped = false;
+let replaced = false;
 let current: string | null = null;
 /** The page before this one, and how far down each page was last scrolled, for drawing it under a closing sheet. */
 let previous: string | null = null;
@@ -43,14 +46,12 @@ export function TabHistory() {
 
   useEffect(() => {
     if (current !== null && pathname !== current) {
-      if (isTabRoot(pathname)) depth = 0;
-      // Back from one sub page to another. (Forward is rare in an installed app and counted the same.)
-      else if (popped) depth = Math.max(0, depth - 1);
-      else depth += 1;
+      stack = nextStack(stack, pathname, popped ? 'back' : replaced ? 'replaced' : 'opened', isTabRoot(pathname));
       previous = current;
     }
     current = pathname;
     popped = false;
+    replaced = false;
   }, [pathname]);
 
   return null;
@@ -61,9 +62,9 @@ export function useGoToTab() {
   const router = useRouter();
   return useCallback((href: string) => {
     const here = () => window.location.pathname + window.location.search;
-    if (depth > 0) {
-      const steps = depth;
-      depth = 0;
+    if (stack.length > 0) {
+      const steps = stack.length;
+      stack = [];
       // Once back on the main page the sub pages were opened from, swap it for the one wanted.
       window.addEventListener('popstate', () => {
         setTimeout(() => { if (here() !== href) router.replace(href); }, 0);
@@ -89,5 +90,40 @@ export function TabLink({ href, onClick, ...props }: Omit<ComponentProps<typeof 
         goToTab(href);
       }}
     />
+  );
+}
+
+/** Goes back to a page this one was opened from. If it isn't underneath, as when the app opened here, it takes this one's place. */
+export function useBackTo() {
+  const router = useRouter();
+  return useCallback((href: string) => {
+    const steps = stepsBackTo(stack, href);
+    if (steps > 0) return window.history.go(-steps);
+    replaced = true;
+    router.replace(href);
+  }, [router]);
+}
+
+/** The "‹ Settings" line above the title of a page inside another. */
+export function BackLink({ href, children }: { href: string; children: string }) {
+  const backTo = useBackTo();
+  return (
+    <Link href={href} className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-sm text-muted"
+      onClick={event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        backTo(href);
+      }}>
+      <ChevronLeft size={16} aria-hidden />{children}
+    </Link>
+  );
+}
+
+/** Closes a page to the one it was opened from, or to Home when the app opened on it. */
+export function CloseButton({ label }: { label: string }) {
+  const router = useRouter();
+  const goToTab = useGoToTab();
+  return (
+    <button type="button" aria-label={label} onClick={() => (stack.length > 0 ? router.back() : goToTab('/'))} className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-alt text-ink transition-transform hover:bg-line active:scale-95"><X size={18} /></button>
   );
 }

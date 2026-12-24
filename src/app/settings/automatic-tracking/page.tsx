@@ -1,9 +1,10 @@
 'use client';
 
-import { Check, ChevronLeft, CirclePlay, ChevronRight, Copy, Trash2 } from 'lucide-react';
+import { Check, CirclePlay, ChevronRight, Copy, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useConfirm } from '@/components/confirm-dialog';
+import { BackLink } from '@/components/tab-history';
 import { Card, Header, Screen } from '@/components/ui';
 import { formatMoney } from '@/core/money';
 import { smsOccurredAt } from '@/core/sms-ingest';
@@ -142,7 +143,7 @@ export default function AutomaticTracking() {
   return (
     <Screen>
       {dialog}
-      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-sm text-muted"><ChevronLeft size={16} />Settings</Link>
+      <BackLink href="/settings">Settings</BackLink>
       <Header title="Set up automatic tracking" />
       <p className="px-1 text-sm leading-relaxed text-muted">
         Your iPhone sends each bank SMS to Jeev, which turns it into a transaction. Only messages from your banks are kept. Setting it up takes four steps, once.

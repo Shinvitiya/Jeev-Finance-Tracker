@@ -3,7 +3,24 @@
  * between them replaces the page rather than stacking it, and a sideways swipe moves to the neighbouring one. Every
  * other page is a sub page, opened on top of a main page and closed with the back swipe.
  */
-export const TAB_PATHS = ['/', '/activity', '/budgets', '/insights', '/settings'] as const;
+export const TAB_PATHS = ['/', '/activity', '/budgets', '/insights'] as const;
+
+/** The tab bar has one more slot than there are tabs: the add button sits in the middle, before this tab. */
+export const TABS_BEFORE_ADD = TAB_PATHS.length / 2;
+export const BAR_SLOTS = TAB_PATHS.length + 1;
+
+/** Where a place among the tabs is in the bar, in slots. Halfway between the tabs beside the add button is on the button. */
+export function slotOfTab(tab: number): number {
+  const left = TABS_BEFORE_ADD - 1;
+  if (tab <= left) return tab;
+  return tab >= TABS_BEFORE_ADD ? tab + 1 : left + (tab - left) * 2;
+}
+
+/** The tab at `at` slots from the left edge of the bar. Over the add button it is the nearer of the two beside it. */
+export function tabAtSlot(at: number): number {
+  const tab = at < TABS_BEFORE_ADD + 0.5 ? Math.min(Math.floor(at), TABS_BEFORE_ADD - 1) : Math.max(Math.floor(at) - 1, TABS_BEFORE_ADD);
+  return Math.min(Math.max(tab, 0), TAB_PATHS.length - 1);
+}
 
 /** The path of an in-app link, without its query or hash. */
 export function pathOf(href: string): string {

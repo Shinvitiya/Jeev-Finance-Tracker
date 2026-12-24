@@ -258,7 +258,8 @@ export function AddButton() {
         >
           <div className="relative mx-auto h-full max-w-md">
             <TemplateDial entries={entries} target={target} picked={picked} onPick={phase === 'resting' ? pick : undefined} />
-            <div className="absolute inset-x-4 bottom-0 flex h-14 items-center pr-16 mb-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.5rem))]">
+            {/* Clear of the thumb on the button, which is in the middle of the bar. */}
+            <div className="absolute inset-x-4 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom)-0.5rem)+5.5rem)] text-center">
               <p>
                 <span className="block text-sm font-medium text-ink">{hint}</span>
                 <span className="block text-xs text-muted">{phase === 'resting' ? 'Or drag to turn the dial' : 'Back to the button cancels'}</span>
@@ -269,7 +270,7 @@ export function AddButton() {
       ) : null}
 
       {logged ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-full px-2.5 pb-2">
+        <div className="pointer-events-none absolute inset-x-0 bottom-full pb-2">
           <div role="status" className="pointer-events-auto mx-auto flex max-w-sm items-center gap-3 rounded-2xl bg-surface-alt py-1.5 pl-4 pr-1.5 ring-1 ring-white/5 animate-[fade-up_.22s_ease-out]">
             <span className="min-w-0 truncate text-sm text-ink">Logged {logged.name}</span>
             <span className="mr-auto shrink-0 text-sm tabular-nums text-muted">{logged.amount}</span>
@@ -303,7 +304,7 @@ export function AddButton() {
           switchControlTap();
           if (isOpen) close(); else router.push(NEW_TRANSACTION);
         }}
-        className={`pointer-events-auto relative flex size-13 shrink-0 touch-none select-none items-center justify-center rounded-full bg-ink text-background transition-transform duration-300 ease-out [-webkit-touch-callout:none] ${isOpen ? '' : 'active:scale-90'}`}
+        className={`pointer-events-auto absolute inset-0 m-auto flex size-12 touch-none select-none items-center justify-center rounded-full bg-ink text-background transition-transform duration-300 ease-out [-webkit-touch-callout:none] ${isOpen ? '' : 'active:scale-90'}`}
       >
         <input
           ref={element => {

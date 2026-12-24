@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useFinance } from '@/components/finance-provider';
 import { MenuRow, MessageDemo, SettingsSection, Switch, TidyDemo } from '@/components/settings-parts';
+import { ProfileHeading } from '@/components/profile';
+import { CloseButton } from '@/components/tab-history';
 import { Card, Header, Money, Screen } from '@/components/ui';
 import { billStatus } from '@/core/bills';
 import { outstandingByCurrency } from '@/core/ious';
@@ -32,7 +34,7 @@ function ago(iso: string): string {
 
 /** Whether your records are safe, said first and in words, with who you are signed in as and what is being kept. */
 function SyncPanel() {
-  const { status, email, lastSyncedAt, syncNow, signOut } = useSync();
+  const { status, lastSyncedAt, syncNow, signOut } = useSync();
   const { transactions, accounts } = useFinance();
   const { title, icon: Icon, tone } = SYNC[status];
   const kept = `${plural(transactions.length, 'transaction')} in ${plural(accounts.length, 'account')}`;
@@ -58,7 +60,7 @@ function SyncPanel() {
             <button type="button" onClick={() => void syncNow()} disabled={status === 'syncing'} className={`${button} bg-surface-alt text-ink disabled:opacity-50`}>{status === 'error' ? 'Try again' : 'Sync now'}</button>
             <button type="button" onClick={() => void signOut()} className={`${button} bg-surface-alt text-ink`}>Sign out</button>
           </div>
-          {email ? <p className="mt-4 text-xs text-subtle"><span className="block truncate">Signed in as {email}</span>Signing out keeps your data on this phone</p> : null}
+          <p className="mt-4 text-xs text-subtle">Signing out keeps your data on this phone</p>
         </>
       )}
     </Card>
@@ -168,7 +170,8 @@ export default function Settings() {
   const active = bills.filter(b => billStatus(b) === 'active').length;
   return (
     <Screen>
-      <Header title="Settings" />
+      <Header title="Settings" right={<CloseButton label="Close settings" />} />
+      <ProfileHeading />
       <SyncPanel />
 
       {showInstall ? (

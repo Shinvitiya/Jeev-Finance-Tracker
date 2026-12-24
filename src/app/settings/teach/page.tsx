@@ -1,9 +1,9 @@
 'use client';
 
-import { ChevronLeft, Trash2 } from 'lucide-react';
-import Link from 'next/link';
+import { Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useConfirm } from '@/components/confirm-dialog';
+import { BackLink } from '@/components/tab-history';
 import { Card, Header, Screen, SectionTitle } from '@/components/ui';
 import { useSync } from '@/sync/sync-provider';
 
@@ -80,7 +80,7 @@ export default function Teach() {
   return (
     <Screen>
       {dialog}
-      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-sm text-muted"><ChevronLeft size={16} />Settings</Link>
+      <BackLink href="/settings">Settings</BackLink>
       <Header title="Teach Jeev a message" />
       <p className="mb-2 px-1 text-sm leading-relaxed text-muted">
         Paste a bank SMS Jeev cannot read yet, say what each part is, and it will read every message that looks like it. Anything it reads this way is left for you to review.

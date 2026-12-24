@@ -29,7 +29,7 @@ describe('periods', () => {
   it('are named with the year only when it is another one', () => {
     const label = (unit: 'day' | 'month' | 'year', date: string) => periodLabel(periodOf(unit, date), now);
     assert.deepEqual([label('day', '2026-12-25'), label('day', '2026-12-24'), label('day', '2026-12-04'), label('day', '2025-12-04')], ['Today', 'Yesterday', 'Fri 4 Dec', '4 Dec 2025']);
-    assert.deepEqual([label('month', '2026-11-09'), label('month', '2025-11-09'), label('year', '2025-11-09')], ['November', 'November 2025', '2025']);
+    assert.deepEqual([label('month', '2026-11-09'), label('month', '2025-11-09'), label('year', '2025-11-09')], ['November', 'Nov 2025', '2025']);
   });
 });
 

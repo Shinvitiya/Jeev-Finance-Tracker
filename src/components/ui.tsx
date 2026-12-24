@@ -4,6 +4,7 @@ import { isArrival } from '@/core/ious';
 import { moneyParts } from '@/core/money';
 import type { CategoryRow, TransactionRow } from '@/core/types';
 import { isTabRoot, pathOf } from '@/core/tabs';
+import { ProfileButton } from './profile';
 import { Figure, figureEms } from './figure';
 import { MerchantLogo } from './logos';
 import { TabLink } from './tab-history';
@@ -12,12 +13,13 @@ export function Screen({ children }: { children: React.ReactNode }) {
   return <main className="mx-auto w-full max-w-md flex-1 px-4 pb-32 pt-[max(1rem,calc(env(safe-area-inset-top)+0.75rem))]">{children}</main>;
 }
 
-/** Compact top bar: a small bold title on the left, round icon buttons on the right. */
-export function Header({ title, right }: { title: string; right?: React.ReactNode }) {
+/** Compact top bar: a small bold title on the left, round icon buttons on the right. The main pages start with the person's picture. */
+export function Header({ title, right, profile = false }: { title: string; right?: React.ReactNode; profile?: boolean }) {
   return (
     <header className="mb-5 flex h-11 items-center justify-between gap-3">
-      <h1 className="text-xl font-medium text-ink">{title}</h1>
-      <div className="flex items-center gap-2">{right}</div>
+      {profile ? <ProfileButton /> : null}
+      <h1 className="min-w-0 flex-1 truncate text-xl font-medium text-ink">{title}</h1>
+      <div className="flex shrink-0 items-center gap-2">{right}</div>
     </header>
   );
 }

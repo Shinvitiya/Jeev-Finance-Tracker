@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useFinance } from '@/components/finance-provider';
 import { authClient } from '@/lib/auth/client';
+import { rememberUser } from '@/lib/profile';
 import { OUTBOX_EVENT } from '@/local/store';
 import { claimOwner, runSync, type SyncOutcome } from './engine';
 
@@ -60,6 +61,8 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
   const { data: session } = authClient.useSession();
   const userId = session?.user?.id ?? null;
   const email = session?.user?.email ?? null;
+  const name = session?.user?.name ?? null;
+  useEffect(() => { if (email) rememberUser({ name, email }); }, [name, email]);
   const { reloadFromStorage } = useFinance();
 
   const [syncing, setSyncing] = useState(false);

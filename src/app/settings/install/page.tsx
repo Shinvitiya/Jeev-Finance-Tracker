@@ -1,10 +1,9 @@
 'use client';
 
-import { Check, ChevronLeft } from 'lucide-react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Check } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { InstallWalkthrough } from '@/components/install-prompt';
+import { BackLink, useBackTo } from '@/components/tab-history';
 import { Header, Screen } from '@/components/ui';
 import type { InstallPlatform } from '@/core/install-platform';
 import { hideInstallHelp, useInstallHelp } from '@/lib/install-help';
@@ -25,19 +24,19 @@ const WRITTEN_STEPS: Record<InstallPlatform, string[]> = {
 };
 
 export default function InstallHelp() {
-  const router = useRouter();
+  const backTo = useBackTo();
   const { platform, show } = useInstallHelp();
   // The site's address, known only in the browser; empty while rendering on the server.
   const host = useSyncExternalStore(() => () => {}, () => window.location.host, () => '');
 
   function alreadyAdded() {
     hideInstallHelp();
-    router.replace('/settings');
+    backTo('/settings');
   }
 
   return (
     <Screen>
-      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-sm text-muted"><ChevronLeft size={16} />Settings</Link>
+      <BackLink href="/settings">Settings</BackLink>
       <Header title="Add to Home Screen" />
 
       {platform ? (

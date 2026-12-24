@@ -1,11 +1,11 @@
 'use client';
 
-import { ChevronLeft, FileSpreadsheet, FileUp, Loader2, Table2, type LucideIcon } from 'lucide-react';
-import Link from 'next/link';
+import { FileSpreadsheet, FileUp, Loader2, Table2, type LucideIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { OpenedBackup, RestoreCounts } from '@/backup/finance-backup';
 import { useConfirm } from '@/components/confirm-dialog';
 import { useFinance } from '@/components/finance-provider';
+import { BackLink } from '@/components/tab-history';
 import { Card, Header, Screen, SectionTitle } from '@/components/ui';
 import { todayLocal } from '@/core/local-date';
 import { transactionsCsv } from '@/core/transactions-csv';
@@ -79,7 +79,7 @@ export default function BackupPage() {
   return (
     <Screen>
       {dialog}
-      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-sm text-muted"><ChevronLeft size={16} />Settings</Link>
+      <BackLink href="/settings">Settings</BackLink>
       <Header title="Backup and export" />
 
       <SectionTitle title="Save a copy" />

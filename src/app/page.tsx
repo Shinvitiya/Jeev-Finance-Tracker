@@ -8,6 +8,7 @@ import { useFinance } from '@/components/finance-provider';
 import { MerchantLogo } from '@/components/logos';
 import { MonthMenu } from '@/components/period-menu';
 import { PaceChart } from '@/components/pace-chart';
+import { ProfileButton } from '@/components/profile';
 import { dailyBars, SpendingChart } from '@/components/spending-chart';
 import { TabLink } from '@/components/tab-history';
 import { EmptyState, Money, Screen, SectionTitle, TransactionItem } from '@/components/ui';
@@ -41,7 +42,7 @@ export default function Home() {
   const bars = dailyBars(month, summary.dailyFlow);
   const daysSoFar = bars.filter(b => !b.future).length;
   const perDay = daysSoFar ? Math.round(summary.netSpendMinor / daysSoFar) : 0;
-  const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long' }).format(now);
+  const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short' }).format(now);
   const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' }).format(now);
   const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long' }).format(month);
 
@@ -58,7 +59,8 @@ export default function Home() {
   return (
     <Screen>
       <header className="mb-6 flex h-11 items-center justify-between gap-3">
-        <h1 className="text-sm text-muted">{weekday}, {date}</h1>
+        <ProfileButton />
+        <h1 className="min-w-0 flex-1 truncate text-sm text-muted">{weekday} {date}</h1>
         <MonthMenu month={month} onChange={setMonth} />
       </header>
 

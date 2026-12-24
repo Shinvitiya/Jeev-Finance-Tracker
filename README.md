@@ -81,6 +81,7 @@ You run your own copy: your own database, your own sign-ins, your own address. *
 
 - **Works offline.** Changes are saved on the phone first and synced when there is a connection.
 - **Face ID lock.** Ask for Face ID when you open the app, right away or after a few minutes out of sight. It is off until you turn it on in Settings. It hides the screen and does not encrypt the data on the phone.
+- **Profile picture.** The circle at the top left opens Settings. It shows your initial until you add a picture, which stays on that device only.
 - **Backup and export.** Save everything as an Excel file, or your transactions as a CSV. Restoring a backup only adds what is missing.
 - **Your own copy.** Your data is in your own database, and API keys stay on the server.
 
@@ -154,7 +155,7 @@ Open your live address, choose **Sign up**, and create your account. Your data l
 
 This is what Jeev is for, so do not skip it. Your iPhone sends each bank SMS to your own Jeev, which turns it into a transaction. It takes about ten minutes, once.
 
-1. In Jeev, open **Settings → Set up automatic tracking**.
+1. In Jeev, tap the circle at the top left to open **Settings**, then choose **Set up automatic tracking**.
 2. Follow the four numbered steps on that page: create a token, copy the address, build the automations in the Shortcuts app (there is a step-by-step walkthrough), and test it with a pasted message.
 3. Add your bank accounts under **Accounts** first, using the last four digits shown in your bank's alerts. A message is attached to an account only when the bank and digits match exactly one of them.
 

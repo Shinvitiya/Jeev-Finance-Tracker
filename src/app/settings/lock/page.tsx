@@ -1,9 +1,8 @@
 'use client';
 
-import { ChevronLeft } from 'lucide-react';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Chip, SwitchRow } from '@/components/form-parts';
+import { BackLink } from '@/components/tab-history';
 import { Card, Header, Screen, SectionTitle } from '@/components/ui';
 import { LOCK_DELAYS } from '@/core/app-lock';
 import { canLock, setLockDelay, turnOffLock, turnOnLock, useLock } from '@/lib/app-lock';
@@ -36,7 +35,7 @@ export default function LockSettings() {
 
   return (
     <Screen>
-      <Link href="/settings" className="mb-2 inline-flex items-center text-sm font-medium text-muted hover:text-ink"><ChevronLeft size={18} />Settings</Link>
+      <BackLink href="/settings">Settings</BackLink>
       <Header title={faceId ? 'Face ID lock' : 'App lock'} />
       <div className={blocked || able === null || busy ? 'pointer-events-none opacity-50' : ''} inert={!!blocked || able === null || busy}>
         <SwitchRow checked={lock !== null} onChange={on => void change(on)} title="Lock Jeev" body={`Asks for ${name} when you open the app, so no one else holding your phone can see your money`} />

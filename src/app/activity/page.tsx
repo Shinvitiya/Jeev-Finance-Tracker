@@ -98,7 +98,7 @@ function Activity({ linked }: { linked: string | null }) {
 
   return (
     <Screen>
-      <Header title="Activity" right={<PeriodMenu period={period} onChange={setPeriod} onClear={() => setPeriod(null)} ahead />} />
+      <Header profile title="Activity" right={<PeriodMenu period={period} onChange={setPeriod} onClear={() => setPeriod(null)} ahead />} />
       <label className="mb-3 flex h-9 items-center gap-2 rounded-xl border border-transparent bg-surface px-3 text-muted focus-within:border-ink/30">
         <Search size={15} />
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Merchant, amount, category or account" aria-label="Search transactions" className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-subtle" />

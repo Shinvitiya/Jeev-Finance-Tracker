@@ -50,7 +50,7 @@ export default function Insights() {
 
   return (
     <Screen>
-      <Header title="Insights" right={<PeriodSwitcher period={period} onChange={setPeriod} />} />
+      <Header profile title="Insights" right={<PeriodSwitcher period={period} onChange={setPeriod} />} />
       <PeriodNote period={period} onChange={setPeriod} />
 
       <StatPair stats={[

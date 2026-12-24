@@ -1,9 +1,9 @@
 'use client';
 
-import { ChartColumn, ChartPie, House, ReceiptText, Settings, type LucideIcon } from 'lucide-react';
+import { ChartColumn, ChartPie, House, ReceiptText, type LucideIcon } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { tabIndexOf } from '@/core/tabs';
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { BAR_SLOTS, slotOfTab, tabAtSlot, tabIndexOf, TABS_BEFORE_ADD } from '@/core/tabs';
 import { AddButton } from './add-button';
 import { selectionTick, switchControlTap, usesNativeSwitch } from './haptics';
 import { MAX_OWED_TICKS, OWED_STALE_MS, placeSwitch, restoreSwitch, SWITCH_HOLD_MS, switchClass } from './switch-haptics';
@@ -15,10 +15,9 @@ const TABS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/activity', label: 'Activity', icon: ReceiptText },
   { href: '/budgets', label: 'Budgets', icon: ChartPie },
   { href: '/insights', label: 'Insights', icon: ChartColumn },
-  { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
-/** The main pages by name on a floating capsule of glass, with the "add" action beside it as the only solid button. The loading screen and the add button's dial match its size. */
+/** The main pages by name on a floating capsule of glass, two on each side of the "add" action, the only solid button. Settings is behind the picture at the top of each page. The loading screen matches its size. */
 export function TabBar() {
   const pathname = usePathname();
   // Full-screen forms get the whole viewport; they have their own close button.
@@ -29,9 +28,12 @@ export function TabBar() {
   if (pathname === '/sign-in') return null;
   return (
     <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-20 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.5rem))]">
-      <div className="mx-auto flex max-w-md items-center gap-2 px-2.5">
-        <Tabs active={tabIndexOf(pathname)} />
-        <AddButton />
+      <div className="mx-auto max-w-md px-4">
+        {/* The add button lies over the glass and not inside it: glass would trap the button's full-screen dial. */}
+        <div className="relative">
+          <Tabs active={tabIndexOf(pathname)} />
+          <AddButton />
+        </div>
       </div>
     </nav>
   );
@@ -44,7 +46,7 @@ const DRAG_CANCEL_PX = 56;
 /** The bar's padding (`p-1`), where the first tab starts. */
 const TABS_INSET = 4;
 interface Drag {
-  /** Where the marker is while following the finger, in tabs from the first. */
+  /** Where the marker is while following the finger, in slots of the bar from the first. */
   position: number;
   /** The tab under the finger. */
   hover: number;
@@ -125,7 +127,7 @@ function Tabs({ active }: { active: number }) {
 
   const previous = useRef(position);
   useEffect(() => {
-    const distance = Math.abs(position - previous.current);
+    const distance = Math.abs(slotOfTab(position) - slotOfTab(previous.current));
     previous.current = position;
     // After a drag the marker is already under the finger; it just settles into the slot.
     if (skipStretch.current) {
@@ -143,11 +145,10 @@ function Tabs({ active }: { active: number }) {
 
   function measure(clientX: number, clientY: number): Drag {
     const rect = list.current!.getBoundingClientRect();
-    const at = (clientX - rect.left - TABS_INSET) / ((rect.width - 2 * TABS_INSET) / TABS.length);
-    const last = TABS.length - 1;
+    const at = (clientX - rect.left - TABS_INSET) / ((rect.width - 2 * TABS_INSET) / BAR_SLOTS);
     return {
-      position: Math.min(Math.max(at - 0.5, 0), last),
-      hover: Math.min(Math.max(Math.floor(at), 0), last),
+      position: Math.min(Math.max(at - 0.5, 0), BAR_SLOTS - 1),
+      hover: tabAtSlot(at),
       cancelled: clientY < rect.top - DRAG_CANCEL_PX,
     };
   }
@@ -238,13 +239,13 @@ function Tabs({ active }: { active: number }) {
         event.preventDefault();
         event.stopPropagation();
       }}
-      className="glass pointer-events-auto relative flex h-14 min-w-0 flex-1 touch-none select-none rounded-full p-1 [-webkit-touch-callout:none]"
+      className="glass pointer-events-auto relative flex h-14 touch-none select-none rounded-full p-1 [-webkit-touch-callout:none]"
     >
       {/* As wide as a tab, so moving it by its own width moves it by one. */}
       <span
         aria-hidden
-        className={`pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/5)] will-change-[translate] ${following ? 'transition-none' : swipe ? (swipe.settling ? 'transition-[translate] duration-[280ms] ease-[cubic-bezier(.2,.8,.2,1)]' : 'transition-none') : 'transition-[translate,opacity] duration-[400ms] ease-[cubic-bezier(.22,1,.36,1)]'} ${active >= 0 || following ? 'opacity-100' : 'opacity-0'}`}
-        style={{ translate: `${(following ? drag.position : swipe ? swipe.position : position) * 100}% 0` }}
+        className={`pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/var(--slots))] will-change-[translate] ${following ? 'transition-none' : swipe ? (swipe.settling ? 'transition-[translate] duration-[280ms] ease-[cubic-bezier(.2,.8,.2,1)]' : 'transition-none') : 'transition-[translate,opacity] duration-[400ms] ease-[cubic-bezier(.22,1,.36,1)]'} ${active >= 0 || following ? 'opacity-100' : 'opacity-0'}`}
+        style={{ '--slots': BAR_SLOTS, translate: `${(following ? drag.position : slotOfTab(swipe ? swipe.position : position)) * 100}% 0` } as CSSProperties}
       >
         <span ref={marker} className={`glass-highlight block size-full rounded-full transition-transform duration-200 ease-out ${following ? 'scale-[1.1]' : ''}`} />
       </span>
@@ -252,39 +253,42 @@ function Tabs({ active }: { active: number }) {
         const isActive = index === active;
         const isHighlighted = index === highlighted;
         return (
-          <li key={href} className="relative min-w-0 flex-1">
-            <a
-              href={href}
-              aria-current={isActive ? 'page' : undefined}
-              draggable={false}
-              // Haptics come from the tab's own switch (below), not the library's tap catcher.
-              data-no-haptic
-              data-vibration-ignore
-              onClick={event => {
-                // A tap lands on the switch, which takes the click, so the link doesn't follow itself. Anything else, like
-                // Enter from a keyboard, would load the page from scratch: stop that and navigate in the app instead.
-                if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
-                switchControlTap();
-                // Move the marker on the tap rather than when the new page has loaded.
-                if (index !== active) setPending({ to: index, from: active });
-                goToTab(href);
-              }}
-              className={`relative flex h-full flex-col items-center justify-center gap-1 text-[11px] leading-none transition-[color,transform] duration-200 active:scale-95 ${isHighlighted ? 'text-ink' : 'text-[#b4b4ba] hover:text-ink'}`}
-            >
-              <input
-                ref={toggle => {
-                  switches.current[index] = toggle;
-                  toggle?.setAttribute('switch', '');
+          <Fragment key={href}>
+            {index === TABS_BEFORE_ADD ? <li aria-hidden className="min-w-0 flex-1" /> : null}
+            <li className="relative min-w-0 flex-1">
+              <a
+                href={href}
+                aria-current={isActive ? 'page' : undefined}
+                draggable={false}
+                // Haptics come from the tab's own switch (below), not the library's tap catcher.
+                data-no-haptic
+                data-vibration-ignore
+                onClick={event => {
+                  // A tap lands on the switch, which takes the click, so the link doesn't follow itself. Anything else, like
+                  // Enter from a keyboard, would load the page from scratch: stop that and navigate in the app instead.
+                  if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
+                  switchControlTap();
+                  // Move the marker on the tap rather than when the new page has loaded.
+                  if (index !== active) setPending({ to: index, from: active });
+                  goToTab(href);
                 }}
-                type="checkbox"
-                tabIndex={-1}
-                aria-hidden
-                className={switchClass}
-              />
-              <Icon size={20} strokeWidth={isHighlighted ? 2 : 1.5} aria-hidden />
-              {label}
-            </a>
-          </li>
+                className={`relative flex h-full flex-col items-center justify-center gap-1 text-[11px] leading-none transition-[color,transform] duration-200 active:scale-95 ${isHighlighted ? 'text-ink' : 'text-[#b4b4ba] hover:text-ink'}`}
+              >
+                <input
+                  ref={toggle => {
+                    switches.current[index] = toggle;
+                    toggle?.setAttribute('switch', '');
+                  }}
+                  type="checkbox"
+                  tabIndex={-1}
+                  aria-hidden
+                  className={switchClass}
+                />
+                <Icon size={20} strokeWidth={isHighlighted ? 2 : 1.5} aria-hidden />
+                {label}
+              </a>
+            </li>
+          </Fragment>
         );
       })}
     </ul>

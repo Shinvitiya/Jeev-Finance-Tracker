@@ -32,12 +32,12 @@ export function inRange(occurredAt: string, { start, end }: DateRange): boolean 
   return occurredAt >= start && occurredAt < end;
 }
 
-/** "Today", "Fri 4 Dec", "December" or "2026". The year is only added when it isn't this one. */
+/** "Today", "Fri 4 Dec", "December" or "2026". The year is only added when it isn't this one, and then the month is shortened: "Nov 2025". */
 export function periodLabel({ unit, date }: Period, now = new Date()): string {
   const d = parseLocalDate(date);
   if (unit === 'year') return String(d.getFullYear());
   const thisYear = d.getFullYear() === now.getFullYear();
-  if (unit === 'month') return new Intl.DateTimeFormat('en-GB', { month: 'long', ...(thisYear ? {} : { year: 'numeric' }) }).format(d);
+  if (unit === 'month') return new Intl.DateTimeFormat('en-GB', thisYear ? { month: 'long' } : { month: 'short', year: 'numeric' }).format(d);
   const ago = daysBetween(date, todayLocal(now));
   if (ago === 0) return 'Today';
   if (ago === 1) return 'Yesterday';

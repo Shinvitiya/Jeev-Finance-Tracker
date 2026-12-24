@@ -1,7 +1,6 @@
 'use client';
 
-import { ChevronDown, ChevronLeft, Loader2, Search } from 'lucide-react';
-import Link from 'next/link';
+import { ChevronDown, Loader2, Search } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CategoryPicker } from '@/components/category-picker';
 import { Collapse } from '@/components/collapse';
@@ -9,6 +8,7 @@ import { useFinance } from '@/components/finance-provider';
 import { MerchantLogo, resetLearnedDomains } from '@/components/logos';
 import { REFRESH_EVENT } from '@/components/pull-to-refresh';
 import { RowBones } from '@/components/skeleton';
+import { BackLink } from '@/components/tab-history';
 import { Card, EmptyState, Header, Screen } from '@/components/ui';
 import { useSync } from '@/sync/sync-provider';
 
@@ -94,7 +94,7 @@ export default function MerchantsPage() {
 
   return (
     <Screen>
-      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-sm text-muted"><ChevronLeft size={16} />Settings</Link>
+      <BackLink href="/settings">Settings</BackLink>
       <Header title="Merchants" />
       <p className="mb-3 px-1 text-sm leading-relaxed text-muted">Fix a merchant’s name, category or logo once and it applies to every transaction from it, now and later. Your changes are never overwritten by AI.</p>
 

@@ -36,7 +36,7 @@ export default function Budgets() {
 
   return (
     <Screen>
-      <Header title="Budgets" right={
+      <Header profile title="Budgets" right={
         <Link href="/budgets/new" aria-label="Add budget" className="flex size-9 items-center justify-center rounded-full bg-surface-alt text-ink hover:bg-line"><Plus size={18} /></Link>
       } />
       {progress.length ? <section className="mb-2">

@@ -36,8 +36,8 @@ function PanelBones({ rows, order }: { rows: number; order: number }) {
   return <Card className="px-4 py-1"><RowBones rows={rows} order={order} onCard /></Card>;
 }
 
-function TitleBones({ button = false }: { button?: boolean }) {
-  return <div className="mb-5 flex h-11 items-center justify-between"><Bone className="h-6 w-28" />{button ? <Bone className="size-9 rounded-full" /> : null}</div>;
+function TitleBones({ button = false, profile = false }: { button?: boolean; profile?: boolean }) {
+  return <div className="mb-5 flex h-11 items-center gap-3">{profile ? <Bone className="size-9 rounded-full" /> : null}<Bone className="mr-auto h-6 w-28" />{button ? <Bone className="size-9 rounded-full" /> : null}</div>;
 }
 
 const SectionBone = ({ order }: { order: number }) => <Bone order={order} className="mb-3 mt-8 h-4 w-20" />;
@@ -45,7 +45,7 @@ const SectionBone = ({ order }: { order: number }) => <Bone order={order} classN
 function HomeBones() {
   return (
     <>
-      <div className="mb-6 flex h-11 items-center justify-between"><Bone className="h-4 w-36" /><Bone className="h-4 w-24" /></div>
+      <div className="mb-6 flex h-11 items-center gap-3"><Bone className="size-9 rounded-full" /><Bone className="mr-auto h-4 w-28" /><Bone className="h-4 w-24" /></div>
       <Bone order={1} className="h-5 w-40" />
       <Bone order={1} className="mt-3 h-14 w-56 rounded-xl" />
       <Bone order={2} className="mt-4 h-4 w-64" />
@@ -65,7 +65,7 @@ function WalletBones() {
 function InsightsBones() {
   return (
     <>
-      <TitleBones />
+      <TitleBones profile />
       <div className="grid grid-cols-2 gap-3"><Bone order={1} className="h-27 rounded-2xl" /><Bone order={1} className="h-27 rounded-2xl" /></div>
       <SectionBone order={2} /><Bone order={3} className="h-64 rounded-2xl" />
       <SectionBone order={4} /><PanelBones rows={5} order={5} />
@@ -76,7 +76,7 @@ function InsightsBones() {
 function BudgetBones() {
   return (
     <>
-      <TitleBones button />
+      <TitleBones profile button />
       <Bone order={1} className="h-4 w-32" /><Bone order={1} className="mt-2 h-9 w-52" /><Bone order={2} className="mt-4 h-1.5 w-full rounded-full" />
       <SectionBone order={3} /><PanelBones rows={3} order={4} />
       <SectionBone order={6} /><PanelBones rows={3} order={7} />
@@ -87,7 +87,7 @@ function BudgetBones() {
 function ActivityBones() {
   return (
     <>
-      <TitleBones />
+      <TitleBones profile />
       <Bone order={1} className="mb-3 h-10 w-full rounded-xl" />
       <div className="mb-5 flex gap-2 overflow-hidden">{['w-12', 'w-24', 'w-24', 'w-20'].map((width, i) => <Bone key={i} order={1} className={`h-8 shrink-0 rounded-xl ${width}`} />)}</div>
       <Bone order={2} className="mb-3 h-3 w-16" /><PanelBones rows={3} order={3} />
@@ -99,7 +99,8 @@ function ActivityBones() {
 function SettingsBones() {
   return (
     <>
-      <TitleBones />
+      <TitleBones button />
+      <div className="mb-6 flex items-center gap-4"><Bone className="size-16 rounded-full" /><span className="space-y-2"><Bone className="h-4 w-32" /><Bone className="h-3 w-40" /></span></div>
       <Bone order={1} className="h-40 rounded-2xl" />
       <Bone order={2} className="mb-3 mt-10 h-5 w-24" />
       <Card className="py-1">
@@ -145,12 +146,12 @@ function PageBones() {
 }
 
 function TabBarBones() {
-  if (!isTabRoot(usePathname())) return null;
+  const path = usePathname();
+  if (!isTabRoot(path) && path !== '/settings') return null;
   return (
     <div aria-hidden className="fixed inset-x-0 bottom-0 z-20 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.5rem))]">
-      <div className="mx-auto flex max-w-md items-center gap-2 px-2.5">
-        <span className="glass h-14 flex-1 rounded-full" />
-        <span className="size-13 rounded-full bg-surface-alt" />
+      <div className="mx-auto max-w-md px-4">
+        <span className="glass flex h-14 items-center justify-center rounded-full"><span className="size-12 rounded-full bg-surface-alt" /></span>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { ChevronDown, Pencil, Plus, X } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { use, useState } from 'react';
 import { costTemplateProblem, itemsTotal, parseItems, type CostTemplateInput } from '@/core/cost-templates';
@@ -15,7 +16,6 @@ import { CostTemplateLog } from './cost-template-log';
 import { useFinance } from './finance-provider';
 import { AccountChips, inputClass, Label, SheetHeader } from './form-parts';
 import { useSwipeToClose } from './swipe-to-close';
-import { TabLink } from './tab-history';
 import { Screen } from './ui';
 
 interface Line { key: number; merchant: string; amount: string; categoryId: string | null; note: string }
@@ -154,7 +154,7 @@ export function CostTemplateSheet({ params }: { params: Promise<{ id: string }> 
       <Screen>
         <h1 className="mb-2 text-base font-medium">Template not found</h1>
         <p className="mb-6 text-muted">It may have been deleted.</p>
-        <TabLink href="/settings" className="font-medium text-accent">Back to settings</TabLink>
+        <Link href="/templates" className="font-medium text-accent">Back to templates</Link>
       </Screen>
     );
   }

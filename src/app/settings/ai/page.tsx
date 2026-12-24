@@ -1,9 +1,9 @@
 'use client';
 
-import { Check, ChevronLeft, ClipboardPaste, ExternalLink, Eye, EyeOff, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
-import Link from 'next/link';
+import { Check, ClipboardPaste, ExternalLink, Eye, EyeOff, KeyRound, Loader2, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useConfirm } from '@/components/confirm-dialog';
+import { BackLink } from '@/components/tab-history';
 import { Card, Header, Screen, SectionTitle } from '@/components/ui';
 import { useSync } from '@/sync/sync-provider';
 
@@ -67,7 +67,7 @@ export default function AiSettings() {
   return (
     <Screen>
       {dialog}
-      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-sm text-muted"><ChevronLeft size={16} />Settings</Link>
+      <BackLink href="/settings">Settings</BackLink>
       <Header title="AI help" />
 
       {signIn === 'signed-out' ? (
