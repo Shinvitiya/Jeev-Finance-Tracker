@@ -1,12 +1,12 @@
 // Jeev service worker: makes the installed app open and work offline.
 // Bump VERSION to drop old caches when the caching rules change.
-const VERSION = 'v6';
+const VERSION = 'v7';
 const PAGES = `jeev-pages-${VERSION}`;
 const ASSETS = `jeev-assets-${VERSION}`;
 const LOGOS = `jeev-logos-${VERSION}`;
 
 // Every screen is a static shell that renders from data in the browser, so caching them is enough to open offline.
-const APP_SHELL = ['/', '/activity', '/budgets', '/insights', '/insights/spending', '/insights/trip', '/insights/trip/add', '/settings', '/settings/backup', '/accounts', '/transaction/new'];
+const APP_SHELL = ['/', '/activity', '/budgets', '/insights', '/insights/spending', '/insights/trip', '/insights/trip/add', '/settings', '/settings/backup', '/settings/lock', '/accounts', '/transaction/new'];
 
 // Bundled bank artwork. The cards request these only once they render, so they're cached up front to show offline.
 const BANK_IMAGES = [
@@ -36,6 +36,7 @@ self.addEventListener('install', event => {
       .then(([pages, assets]) => Promise.allSettled([
         ...APP_SHELL.map(url => precachePage(url, pages, assets)),
         ...BANK_IMAGES.map(url => assets.add(url)),
+        pages.add('/icon.svg'), // shown on the lock screen
       ]))
       .then(() => self.skipWaiting()),
   );

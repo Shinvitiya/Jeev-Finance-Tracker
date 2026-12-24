@@ -2,11 +2,13 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { checkBalanceHref, checkedOn } from '@/components/balance-check';
 import { BankCard } from '@/components/bank-card';
 import { useFinance } from '@/components/finance-provider';
 import { LinkedPage } from '@/components/linked-page';
 import { Pencil, Plus, Wallet, X } from 'lucide-react';
 import { Card, EmptyState, Header, Money, Screen, SectionTitle, StatPair, TransactionItem } from '@/components/ui';
+import { MenuRow } from '@/components/settings-parts';
 import { moveItem } from '@/core/reorder';
 import type { AccountRow } from '@/core/types';
 import { accountDisplays, type AccountDisplay } from '@/lib/balances';
@@ -49,6 +51,9 @@ function AccountDetails({ display }: { display: AccountDisplay }) {
           { label: 'Spent this month', minor: spentThisMonth, currency: account.currency, note: <p className="mt-1 text-xs text-muted">From this account</p> },
         ]} />
       </div>
+      <Card className="mt-3 py-0">
+        <MenuRow title={account.type === 'cash' ? 'Count your cash' : 'Check with the bank'} value={checkedOn(account)} href={checkBalanceHref(account.id)} />
+      </Card>
       <SectionTitle title="Latest transactions" />
       <Card className="px-2 py-1">
         {recent.length ? recent.map(item => (

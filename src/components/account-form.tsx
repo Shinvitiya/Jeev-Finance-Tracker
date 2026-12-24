@@ -9,12 +9,13 @@ import { newId } from '@/core/ids';
 import { accountToInput, buildNewAccount, canLinkCard, hasCard, isBankAccount } from '@/core/new-account';
 import type { AccountRow, AccountType } from '@/core/types';
 import { BankPicker, OTHER_BANK } from './bank-picker';
+import { checkBalanceHref, checkedOn } from './balance-check';
 import { useFinance } from './finance-provider';
 import { Chip, inputClass, Label } from './form-parts';
 import { CardNetworkBadge } from './logos';
 import { useSwipeToClose } from './swipe-to-close';
 import { useConfirm } from './confirm-dialog';
-import { Screen } from './ui';
+import { Money, Screen } from './ui';
 
 const TYPES: { value: AccountType; label: string; name: string }[] = [
   { value: 'savings', label: 'Savings', name: 'Savings' },
@@ -48,6 +49,8 @@ export function AccountForm({ existing }: { existing?: AccountRow }) {
   const bankAccount = isBankAccount(type);
   const credit = type === 'credit';
   const cardNumber = credit || type === 'debit';
+  // Once a balance has been checked with the bank, the starting one no longer decides today's figure.
+  const checked = existing?.last_reported_balance_minor != null && (existing.type === 'credit') === credit ? existing : null;
   const placeholderName = TYPES.find(t => t.value === type)?.name ?? 'Account';
 
   function save(event: React.FormEvent) {
@@ -136,11 +139,23 @@ export function AccountForm({ existing }: { existing?: AccountRow }) {
           </>
         ) : null}
 
-        <Label htmlFor="account-balance">{existing ? (credit ? 'Starting amount owed (LKR)' : 'Starting balance (LKR)') : credit ? 'Amount owed now (LKR)' : 'Balance now (LKR)'}</Label>
-        <input id="account-balance" inputMode="decimal" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0.00" className={`${inputClass} mb-1.5 tabular-nums`} />
-        <p className="mb-5 px-0.5 text-xs leading-relaxed text-muted">
-          {existing ? 'The amount before the transactions you’ve added. Changing it moves today’s figure by the same amount.' : credit ? 'Purchases you add from now on are counted on top of this.' : 'Transactions you add from now on adjust this balance.'}
-        </p>
+        {checked ? (
+          <>
+            <Label>{credit ? 'Amount owed' : 'Balance'}</Label>
+            <Link href={checkBalanceHref(checked.id)} className="mb-5 flex items-center gap-3 rounded-xl bg-surface px-3 py-2.5 text-sm active:opacity-60">
+              <span className="min-w-0 flex-1"><Money minor={checked.last_reported_balance_minor!} currency={checked.currency} /><span className="mt-0.5 block text-xs text-muted">{checkedOn(checked)}</span></span>
+              <span className="text-muted">Check again</span>
+            </Link>
+          </>
+        ) : (
+          <>
+            <Label htmlFor="account-balance">{existing ? (credit ? 'Starting amount owed (LKR)' : 'Starting balance (LKR)') : credit ? 'Amount owed now (LKR)' : 'Balance now (LKR)'}</Label>
+            <input id="account-balance" inputMode="decimal" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0.00" className={`${inputClass} mb-1.5 tabular-nums`} />
+            <p className="mb-5 px-0.5 text-xs leading-relaxed text-muted">
+              {existing ? 'The amount before the transactions you’ve added. Changing it moves today’s figure by the same amount.' : credit ? 'Purchases you add from now on are counted on top of this.' : 'Transactions you add from now on adjust this balance.'}
+            </p>
+          </>
+        )}
 
         <button type="button" role="switch" aria-checked={makeDefault} onClick={() => setMakeDefault(on => !on)}
           className="mb-6 flex w-full items-center justify-between gap-3 rounded-xl border border-transparent bg-surface px-3 py-2.5 text-left text-sm">

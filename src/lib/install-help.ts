@@ -32,6 +32,11 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
+/** Whether this is an iPhone or iPad, where the screen lock is Face ID. False on the server and until the page is in the browser. */
+export function useIsApple(): boolean {
+  return useSyncExternalStore(subscribe, () => detectInstallPlatform(navigator.userAgent, navigator.maxTouchPoints) === 'ios', () => false);
+}
+
 /** "I already added it": hides the Settings help in this browser. Inside the installed app it is hidden anyway. */
 export function hideInstallHelp(): void {
   try { localStorage.setItem(HIDDEN_KEY, '1'); } catch { /* private browsing: it just stays visible */ }

@@ -8,7 +8,8 @@ import { MenuRow, MessageDemo, SettingsSection, Switch, TidyDemo } from '@/compo
 import { Card, Header, Money, Screen } from '@/components/ui';
 import { billStatus } from '@/core/bills';
 import { outstandingByCurrency } from '@/core/ious';
-import { useInstallHelp } from '@/lib/install-help';
+import { useLock } from '@/lib/app-lock';
+import { useInstallHelp, useIsApple } from '@/lib/install-help';
 import { useSync, type SyncStatus } from '@/sync/sync-provider';
 
 const SYNC: Record<SyncStatus, { title: string; icon: typeof Check; tone: string }> = {
@@ -160,6 +161,8 @@ export default function Settings() {
   const { accounts, categories, ious, bills, costTemplates } = useFinance();
   // Only in a phone's browser, and gone once Jeev is installed (or marked as added), so it is not a permanent button.
   const { show: showInstall } = useInstallHelp();
+  const lock = useLock();
+  const apple = useIsApple();
   const owed = outstandingByCurrency(ious, 'lent').LKR ?? 0;
   const owe = outstandingByCurrency(ious, 'borrowed').LKR ?? 0;
   const active = bills.filter(b => billStatus(b) === 'active').length;
@@ -193,6 +196,7 @@ export default function Settings() {
       </SettingsSection>
 
       <SettingsSection title="Your data">
+        <MenuRow title={apple ? 'Face ID lock' : 'App lock'} value={lock ? 'On' : 'Off'} href="/settings/lock" />
         <MenuRow title="Backup and export" href="/settings/backup" />
         {status === 'signed-out' ? null : <Signups />}
       </SettingsSection>

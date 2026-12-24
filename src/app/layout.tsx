@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { FinanceProvider } from "@/components/finance-provider";
 import { HapticTaps } from "@/components/haptics";
 import { InstallPrompt } from "@/components/install-prompt";
+import { LockGate } from "@/components/lock-gate";
 import { NativeFeel } from "@/components/native-feel";
 import { PagePreview } from "@/components/page-preview";
 import { PullToRefresh } from "@/components/pull-to-refresh";
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* These read the current path, which isn't known at build time for pages like /accounts/[id]/edit. In Suspense, that
             doesn't stop those pages being prerendered. */}
         <Suspense fallback={null}><TabHistory /></Suspense>
+        <LockGate />
         <FinanceProvider>
           <SyncProvider>
             <Suspense fallback={null}><AuthRedirect /></Suspense>

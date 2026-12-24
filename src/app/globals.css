@@ -145,3 +145,7 @@ body {
 :where(button, a[href], [role="button"], [role="tab"], summary) :where(svg, img) {
   pointer-events: none;
 }
+
+/* The app lock (src/lib/app-lock.ts). Locked, only the lock screen shows; out of sight, nothing does. Hidden content also can't be
+   focused or read out. */
+html[data-locked] body > :not([data-lock-screen]), html[data-locked] body > :not([data-lock-screen]) *, html[data-covered] body, html[data-covered] body * { visibility: hidden !important; }

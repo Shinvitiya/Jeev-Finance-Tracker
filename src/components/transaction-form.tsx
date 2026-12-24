@@ -3,10 +3,10 @@
 import { Pencil, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { use, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { formatLocalDate, todayLocal } from '@/core/local-date';
 import { isArrival } from '@/core/ious';
-import { formatMoney, parseMoney } from '@/core/money';
+import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
 import { suggestTransactions, type PastTransaction } from '@/core/suggestions';
 import { tripOf } from '@/core/trips';
 import type { Direction, TransactionRow } from '@/core/types';
@@ -20,6 +20,7 @@ import { MerchantLogo } from './logos';
 import { useSwipeToClose } from './swipe-to-close';
 import { TabLink } from './tab-history';
 import { TemplateLine, TemplatePicker } from './template-picker';
+import { startTaken, waitingStart } from './transaction-start';
 import { TripPicker } from './trip-picker';
 import { useConfirm } from './confirm-dialog';
 import { Screen } from './ui';
@@ -36,17 +37,19 @@ const NAME_LABEL: Record<Direction, [label: string, placeholder: string]> = {
 
 export function TransactionForm({ existing }: { existing?: TransactionRow }) {
   const router = useRouter();
+  const [start] = useState(() => (existing ? null : waitingStart()));
+  useEffect(startTaken, []);
   const { accounts, categories, transactions, costTemplates, saveTransaction, deleteTransaction } = useFinance();
   const { confirm, dialog } = useConfirm();
   // Money lent that came back: one account, which it went into rather than out of.
   const arrival = existing !== undefined && isArrival(existing);
-  const [mode, setMode] = useState<Mode>(existing ? (existing.direction === 'transfer' && existing.transfer_account_id && !arrival ? 'card_payment' : existing.direction) : 'expense');
+  const [mode, setMode] = useState<Mode>(existing ? (existing.direction === 'transfer' && existing.transfer_account_id && !arrival ? 'card_payment' : existing.direction) : start?.mode ?? 'expense');
   // A charge in another currency (like USD) is shown without an amount: the person enters what the bank took in rupees.
   const foreign = existing && existing.currency !== 'LKR' ? existing : null;
-  const [amount, setAmount] = useState(existing && !foreign ? (existing.amount_minor / 100).toFixed(2) : '');
+  const [amount, setAmount] = useState(existing && !foreign ? (existing.amount_minor / 100).toFixed(2) : start ? formatMoneyInput(start.amountMinor) : '');
   const [merchant, setMerchant] = useState(existing?.merchant ?? '');
-  const [accountId, setAccountId] = useState<string | null>(existing ? (arrival ? existing.transfer_account_id : existing.account_id) : accounts.find(a => a.is_default)?.id ?? null);
-  const [cardId, setCardId] = useState<string | null>(arrival ? null : existing?.transfer_account_id ?? null);
+  const [accountId, setAccountId] = useState<string | null>(existing ? (arrival ? existing.transfer_account_id : existing.account_id) : start && start.mode !== 'card_payment' ? start.accountId : accounts.find(a => a.is_default)?.id ?? null);
+  const [cardId, setCardId] = useState<string | null>(arrival ? null : existing?.transfer_account_id ?? (start?.mode === 'card_payment' ? start.accountId : null));
   const [categoryId, setCategoryId] = useState<string | null>(existing?.category_id ?? null);
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [trip, setTrip] = useState<string | null>(existing ? tripOf(existing) : null);
@@ -60,7 +63,7 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
   const [picking, setPicking] = useState(false);
   const show = (list: boolean) => { setPicking(list); window.scrollTo(0, 0); };
   // Fields the person has set themselves, which picking a suggestion must not change.
-  const [own, setOwn] = useState({ account: false, category: false, note: false });
+  const [own, setOwn] = useState({ account: start != null, category: false, note: false });
 
   const direction: Direction = mode === 'card_payment' ? 'transfer' : mode;
   // Only spending counts toward a trip.
@@ -120,7 +123,7 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
         <button type="button" onClick={() => router.back()} aria-label="Close" className="flex size-9 items-center justify-center rounded-full bg-surface-alt hover:bg-line"><X size={18} /></button>
       </header>
       {existing?.review_status === 'needs_review' ? <p className="mb-5 flex gap-2.5 rounded-xl border border-line bg-surface p-3 text-sm text-muted"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-accent" aria-hidden /><span><span className="text-ink">Needs review.</span> Check the details and pick a category, then save to confirm it.</span></p> : null}
-      {existing || picking ? null : <TemplateLine picked={template} onOpen={() => show(true)} onClear={() => setTemplateId(null)} />}
+      {existing || start || picking ? null : <TemplateLine picked={template} onOpen={() => show(true)} onClear={() => setTemplateId(null)} />}
       {picking ? <TemplatePicker onPick={id => { setTemplateId(id); show(false); }} onBack={() => { setTemplateId(null); show(false); }} /> : template ? (
         <>
           <div className="mb-1.5 flex items-center justify-between gap-3 px-0.5">

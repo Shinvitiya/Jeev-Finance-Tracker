@@ -1,5 +1,13 @@
 import type { AccountRow, CreditCardStatus, TransactionRow } from './types';
 
+/** What a transaction adds to the debt on a card: purchases add, refunds and payments to the card take away, anything else is 0. */
+export function debtChange(account: AccountRow, t: TransactionRow): number {
+  if (t.account_id === account.id && t.direction === 'expense') return t.amount_minor;
+  if (t.account_id === account.id && t.direction === 'refund') return -t.amount_minor;
+  if (t.transfer_account_id === account.id && t.direction === 'transfer') return -t.amount_minor;
+  return 0;
+}
+
 /** Card purchases incur debt; a linked payment moves cash and reduces that debt. */
 export function creditCardStatus(account: AccountRow, transactions: TransactionRow[]): CreditCardStatus {
   if (account.type !== 'credit') throw new Error('Account is not a credit card');
@@ -9,9 +17,7 @@ export function creditCardStatus(account: AccountRow, transactions: TransactionR
   let outstandingMinor = baseline;
   for (const transaction of transactions) {
     if (transaction.review_status !== 'confirmed' || transaction.currency !== account.currency || transaction.occurred_at <= since) continue;
-    if (transaction.account_id === account.id && transaction.direction === 'expense') outstandingMinor += transaction.amount_minor;
-    else if (transaction.account_id === account.id && transaction.direction === 'refund') outstandingMinor -= transaction.amount_minor;
-    else if (transaction.transfer_account_id === account.id && transaction.direction === 'transfer') outstandingMinor -= transaction.amount_minor;
+    outstandingMinor += debtChange(account, transaction);
   }
   if (!Number.isSafeInteger(outstandingMinor)) throw new Error('Credit card balance exceeds safe integer range');
   return {

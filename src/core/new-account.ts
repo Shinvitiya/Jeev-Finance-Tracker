@@ -87,6 +87,8 @@ export function buildNewAccount(input: NewAccountInput, id: string, now: Date, e
   // Credit and debit numbers are card numbers; savings and current numbers are the bank account's.
   const cardNumber = credit || input.type === 'debit';
   const stamp = now.toISOString();
+  // A balance confirmed with the bank is money in an account or debt on a card, so it can't be carried from one to the other.
+  const checked = existing && (existing.type === 'credit') === credit ? existing : undefined;
   return {
     ok: true,
     account: {
@@ -100,9 +102,9 @@ export function buildNewAccount(input: NewAccountInput, id: string, now: Date, e
       // For a credit card this is the debt, which the credit-card logic counts up from.
       starting_balance_minor: balance,
       credit_limit_minor: limit,
-      last_reported_balance_minor: existing?.last_reported_balance_minor ?? null,
-      balance_as_of: existing?.balance_as_of ?? null,
-      balance_source: existing?.balance_source ?? null,
+      last_reported_balance_minor: checked?.last_reported_balance_minor ?? null,
+      balance_as_of: checked?.balance_as_of ?? null,
+      balance_source: checked?.balance_source ?? null,
       is_archived: existing?.is_archived ?? 0, is_default: input.makeDefault ? 1 : 0,
       created_at: existing?.created_at ?? stamp, updated_at: stamp,
     },

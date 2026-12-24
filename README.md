@@ -73,12 +73,14 @@ You run your own copy: your own database, your own sign-ins, your own address. *
 **What you have and owe**
 
 - **Wallet.** Bank accounts, cards and cash as a stack of cards. Credit cards show what you owe and what is left of the limit.
+- **Balance check.** Enter what your bank says you have and see how far off Jeev is. It points to likely causes, such as an entry logged twice or one still waiting for review. You can then add what is missing or use the bank's figure.
 - **Recurring.** Subscriptions and instalment plans, with what is due next and what is still to be paid this month.
 - **To receive and To pay back.** Money you lent or borrowed, including part payments. When you're paid, log it to the account it went into, as income or as your own money coming back.
 
 **Your data**
 
 - **Works offline.** Changes are saved on the phone first and synced when there is a connection.
+- **Face ID lock.** Ask for Face ID when you open the app, right away or after a few minutes out of sight. It is off until you turn it on in Settings. It hides the screen and does not encrypt the data on the phone.
 - **Backup and export.** Save everything as an Excel file, or your transactions as a CSV. Restoring a backup only adds what is missing.
 - **Your own copy.** Your data is in your own database, and API keys stay on the server.
 
