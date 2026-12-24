@@ -1,30 +1,23 @@
-import {
-  ArrowLeftRight, BookOpen, Briefcase, CalendarClock, Car, CirclePlus, Clapperboard, Fuel, Hammer, House, LayoutGrid, type LucideIcon,
-  Pill, Plane, Receipt, Repeat, Shirt, ShieldCheck, ShoppingBag, ShoppingBasket, Smartphone, Sparkles, Stethoscope,
-  Tag, UtensilsCrossed, Wifi, Zap,
-} from 'lucide-react';
 import type { CategoryRow } from '@/core/types';
+import { CATEGORY_ART } from './category-art';
 
-const ICONS: Record<string, LucideIcon> = {
-  ArrowLeftRight, BookOpen, Briefcase, CalendarClock, Car, CirclePlus, Clapperboard, Fuel, Hammer, House, LayoutGrid, Pill, Plane,
-  Receipt, Repeat, Shirt, ShieldCheck, ShoppingBag, ShoppingBasket, Smartphone, Sparkles, Stethoscope, Tag,
-  UtensilsCrossed, Wifi, Zap,
-};
+const NO_CATEGORY = '#8A8F98';
 
 export function categoryColor(category?: CategoryRow | null): string {
-  return category?.color ?? '#8A8F98';
+  return category?.color ?? NO_CATEGORY;
 }
 
-/** A quiet line glyph on a raised tile; the category colour lives in the bars and dots, not here. */
+/** The category's picture on a tile tinted with its colour, the same colour its bars use in charts. */
 export function CategoryIcon({ category, size = 28 }: { category?: CategoryRow | null; size?: number }) {
-  const Icon = ICONS[category?.icon ?? 'Tag'] ?? Tag;
+  const color = categoryColor(category);
+  const picture = Math.round(size * 0.72);
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-[10px] bg-surface-alt"
-      style={{ width: size, height: size }}
+      className="inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), color, backgroundColor: `color-mix(in oklab, ${color} 26%, #161616)` }}
       aria-hidden
     >
-      <Icon size={Math.round(size * 0.55)} className="text-ink/80" strokeWidth={1.5} />
+      <svg viewBox="0 0 32 32" width={picture} height={picture}>{CATEGORY_ART[category?.icon ?? ''] ?? CATEGORY_ART.misc}</svg>
     </span>
   );
 }

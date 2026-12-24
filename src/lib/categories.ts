@@ -2,35 +2,36 @@ import type { CategoryRow, CategoryType } from '@/core/types';
 
 /**
  * Default categories.
- * `icon` is a lucide-react icon name resolved in src/components/category-icon.tsx.
+ * `icon` names the category's picture in src/components/category-art.tsx. `color` is the picture's main colour, and is used
+ * wherever the category appears in a chart, so the two are recognised as the same thing.
  */
 const DEFAULTS: [id: string, name: string, icon: string, color: string, type: CategoryType][] = [
-  ['groceries', 'Groceries', 'ShoppingBasket', '#5DD49B', 'expense'],
-  ['dining', 'Dining', 'UtensilsCrossed', '#FFAC76', 'expense'],
-  ['transport', 'Transport', 'Car', '#89C4F5', 'expense'],
-  ['fuel', 'Fuel', 'Fuel', '#F4C76F', 'expense'],
-  ['shopping', 'Shopping', 'ShoppingBag', '#EE9CBD', 'expense'],
-  ['electronics', 'Electronics', 'Smartphone', '#7FB8E6', 'expense'],
-  ['clothing', 'Clothing & Fashion', 'Shirt', '#E7A3D7', 'expense'],
-  ['home', 'Home & Hardware', 'Hammer', '#D9BB96', 'expense'],
-  ['pharmacy', 'Pharmacy', 'Pill', '#7FD6C2', 'expense'],
-  ['healthcare', 'Healthcare', 'Stethoscope', '#8DDCCC', 'expense'],
-  ['personal_care', 'Personal Care & Fitness', 'Sparkles', '#F2B8A2', 'expense'],
-  ['telecom', 'Telecom', 'Wifi', '#9AA8F5', 'expense'],
-  ['utilities', 'Utilities', 'Zap', '#B5A6F5', 'expense'],
-  ['insurance', 'Insurance', 'ShieldCheck', '#A7C7A0', 'expense'],
-  ['travel', 'Travel', 'Plane', '#7CCFE8', 'expense'],
-  ['education', 'Education', 'BookOpen', '#9ABFFF', 'expense'],
-  ['subscriptions', 'Subscriptions', 'Repeat', '#D5ACDF', 'expense'],
-  ['entertainment', 'Entertainment', 'Clapperboard', '#FA9286', 'expense'],
-  ['bnpl', 'Buy now, pay later', 'CalendarClock', '#F2A7C3', 'expense'],
-  ['fees', 'Fees & Charges', 'Receipt', '#C9B37E', 'expense'],
-  ['rent', 'Rent', 'House', '#D2B48C', 'expense'],
-  ['other', 'Other', 'LayoutGrid', '#B7B8C1', 'expense'],
-  ['uncategorized', 'Misc', 'Tag', '#AD9FF4', 'expense'],
-  ['salary', 'Salary', 'Briefcase', '#61D995', 'income'],
-  ['income', 'Other income', 'CirclePlus', '#89D9D1', 'income'],
-  ['transfer', 'Transfer', 'ArrowLeftRight', '#A3AFF7', 'transfer'],
+  ['groceries', 'Groceries', 'groceries', '#4CB963', 'expense'],
+  ['dining', 'Dining', 'dining', '#F28C38', 'expense'],
+  ['transport', 'Transport', 'transport', '#3B9EF5', 'expense'],
+  ['fuel', 'Fuel', 'fuel', '#F2B134', 'expense'],
+  ['shopping', 'Shopping', 'shopping', '#EC5FA0', 'expense'],
+  ['electronics', 'Electronics', 'electronics', '#8E9BB3', 'expense'],
+  ['clothing', 'Clothing & Fashion', 'clothing', '#C65BD6', 'expense'],
+  ['home', 'Home & Hardware', 'home', '#C98A4B', 'expense'],
+  ['pharmacy', 'Pharmacy', 'pharmacy', '#1FB5A3', 'expense'],
+  ['healthcare', 'Healthcare', 'healthcare', '#F2777F', 'expense'],
+  ['personal_care', 'Personal Care & Fitness', 'personal_care', '#FF8A65', 'expense'],
+  ['telecom', 'Telecom', 'telecom', '#7C6CF2', 'expense'],
+  ['utilities', 'Utilities', 'utilities', '#FFD84A', 'expense'],
+  ['insurance', 'Insurance', 'insurance', '#5C7CFA', 'expense'],
+  ['travel', 'Travel', 'travel', '#4FC3E8', 'expense'],
+  ['education', 'Education', 'education', '#9CCB3B', 'expense'],
+  ['subscriptions', 'Subscriptions', 'subscriptions', '#A66BF0', 'expense'],
+  ['entertainment', 'Entertainment', 'entertainment', '#E8505B', 'expense'],
+  ['bnpl', 'Buy now, pay later', 'bnpl', '#F59AC0', 'expense'],
+  ['fees', 'Fees & Charges', 'fees', '#D9CDB4', 'expense'],
+  ['rent', 'Rent', 'rent', '#D2694A', 'expense'],
+  ['other', 'Other', 'other', '#A89F92', 'expense'],
+  ['uncategorized', 'Misc', 'misc', '#8F8BA8', 'expense'],
+  ['salary', 'Salary', 'salary', '#4FD18D', 'income'],
+  ['income', 'Other income', 'income', '#E8C547', 'income'],
+  ['transfer', 'Transfer', 'transfer', '#7AA2FF', 'transfer'],
 ];
 
 export const DEFAULT_CATEGORIES: CategoryRow[] = DEFAULTS.map(([id, name, icon, color, type]) => ({

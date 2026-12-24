@@ -156,6 +156,21 @@ export const bills = pgTable('bills', {
   index('bills_user_rev').on(t.user_id, t.rev),
 ]);
 
+/** Expenses often logged together. They are kept in `items_json`, so a template syncs as one row. */
+export const costTemplates = pgTable('cost_templates', {
+  user_id: text('user_id').notNull(),
+  id: text('id').notNull(),
+  name: text('name').notNull(),
+  currency: text('currency').notNull().default('LKR'),
+  account_id: text('account_id'),
+  items_json: text('items_json').notNull().default('[]'),
+  created_at: stamp('created_at').notNull(),
+  ...sync,
+}, t => [
+  primaryKey({ columns: [t.user_id, t.id] }),
+  index('cost_templates_user_rev').on(t.user_id, t.rev),
+]);
+
 /**
  * Bank SMS posted by the iOS Shortcut, waiting for the phone to pick them up. The server parses each one into a
  * transaction row; the raw text is cleared once the phone has pulled the result, since it can hold card numbers and balances.

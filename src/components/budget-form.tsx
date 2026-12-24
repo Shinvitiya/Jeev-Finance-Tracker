@@ -6,7 +6,7 @@ import { use, useState } from 'react';
 import { newId } from '@/core/ids';
 import { buildBudget } from '@/core/new-budget';
 import type { BudgetRecurrence, BudgetRow } from '@/core/types';
-import { CategoryIcon } from './category-icon';
+import { CategoryPicker } from './category-picker';
 import { useFinance } from './finance-provider';
 import { useSwipeToClose } from './swipe-to-close';
 import { TabLink } from './tab-history';
@@ -86,12 +86,10 @@ export function BudgetForm({ existing }: { existing?: BudgetRow }) {
         <Label>Resets</Label>
         <div className="mb-5 flex flex-wrap gap-2">{REPEATS.map(r => <Chip key={r.value} selected={recurrence === r.value} onClick={() => setRecurrence(r.value)}>{r.label}</Chip>)}</div>
 
-        <Label>What it counts</Label>
-        <div className="mb-2 flex flex-wrap gap-2">
-          <Chip selected={categoryIds.length === 0} onClick={() => setCategoryIds([])}>All spending</Chip>
-          {pickable.map(c => <Chip key={c.id} selected={categoryIds.includes(c.id)} onClick={() => toggle(c.id)}><CategoryIcon category={c} size={20} />{c.name}</Chip>)}
+        <div className="mb-2">
+          <CategoryPicker label="What it counts" none="All spending" categories={pickable} selected={categoryIds} onToggle={toggle} onClear={() => setCategoryIds([])} />
         </div>
-        <p className="mb-5 px-0.5 text-[12px] leading-relaxed text-muted">Pick one or more categories, or leave it on All spending to count every expense.</p>
+        <p className="mb-5 px-0.5 text-[12px] leading-relaxed text-muted">Pick one or more categories, or none to count every expense.</p>
 
         {error ? <p role="alert" className="mb-4 text-[13px] text-expense">{error}</p> : null}
         <button type="submit" className="h-11 w-full rounded-lg bg-ink text-[14px] font-medium text-background transition-transform active:scale-[.98]">Save</button>

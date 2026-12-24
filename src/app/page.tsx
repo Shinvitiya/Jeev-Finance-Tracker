@@ -7,7 +7,7 @@ import { useFinance } from '@/components/finance-provider';
 import { dailyBars, SpendingChart } from '@/components/spending-chart';
 import { CardThumbnail } from '@/components/logos';
 import { TabLink } from '@/components/tab-history';
-import { accountSubtitle, Card, EmptyState, Header, Money, MonthSwitcher, Screen, SectionTitle, TransactionItem } from '@/components/ui';
+import { accountSubtitle, Card, EmptyState, FitFigure, Header, Money, MonthSwitcher, Screen, SectionTitle, StatPair, TransactionItem } from '@/components/ui';
 import { formatMoney } from '@/core/money';
 import { monthSummary } from '@/core/summary';
 import { accountDisplays } from '@/lib/balances';
@@ -36,7 +36,7 @@ export default function Home() {
             content: (
               <>
                 <p className="text-[13px] text-muted">Spent</p>
-                <Money minor={summary.netSpendMinor} className="mt-1 block text-[40px] font-normal leading-none tracking-[-0.02em] text-ink" />
+                <FitFigure text={formatMoney(summary.netSpendMinor)} size={40} className="mt-1 leading-none text-ink *:tracking-[-0.02em]" />
                 <p className="mt-2 text-[12px] text-muted">
                   <span className="font-mono tabular-nums">{formatMoney(perDay)}</span> a day on average
                 </p>
@@ -49,7 +49,7 @@ export default function Home() {
             content: (
               <>
                 <p className="text-[13px] text-muted">Received</p>
-                <Money minor={summary.incomeMinor} className="mt-1 block text-[40px] font-normal leading-none tracking-[-0.02em] text-ink" />
+                <FitFigure text={formatMoney(summary.incomeMinor)} size={40} className="mt-1 leading-none text-ink *:tracking-[-0.02em]" />
                 <p className="mt-2 text-[12px] text-muted">
                   <span className="font-mono tabular-nums">{formatMoney(incomePerDay)}</span> a day on average
                 </p>
@@ -60,15 +60,11 @@ export default function Home() {
         ]} />
       </section>
 
-      <div className="mb-2 grid grid-cols-2 gap-3">
-        <Card>
-          <p className="text-[12px] text-muted">Money in</p>
-          <Money minor={summary.incomeMinor} className="mt-2 block text-[20px] font-normal text-income" />
-        </Card>
-        <Card>
-          <p className="text-[12px] text-muted">Money out</p>
-          <Money minor={summary.expenseMinor} className="mt-2 block text-[20px] font-normal" />
-        </Card>
+      <div className="mb-2">
+        <StatPair stats={[
+          { label: 'Money in', minor: summary.incomeMinor, className: 'text-income' },
+          { label: 'Money out', minor: summary.expenseMinor },
+        ]} />
       </div>
 
       {summary.reviewCount ? (
@@ -85,7 +81,7 @@ export default function Home() {
           const category = categories.find(c => c.id === item.categoryId);
           return (
             <div key={item.categoryId ?? 'none'} className="flex items-center gap-3">
-              <CategoryIcon category={category} size={24} />
+              <CategoryIcon category={category} size={32} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="truncate text-[14px]">{item.categoryName}</span>

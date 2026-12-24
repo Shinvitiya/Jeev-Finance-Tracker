@@ -7,7 +7,7 @@ import { todayLocal } from '@/core/local-date';
 import { suggestVendors } from '@/core/vendors';
 import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
 import type { BillRow, BillUnit } from '@/core/types';
-import { CategoryIcon } from './category-icon';
+import { CategoryPicker } from './category-picker';
 import { useConfirm } from './confirm-dialog';
 import { MerchantLogo } from './logos';
 import { DateField } from './date-picker';
@@ -190,10 +190,9 @@ export function BillForm({ existing }: { existing?: BillRow }) {
         <Label>Usually paid from</Label>
         <div className="mb-5"><AccountChips accounts={accounts.filter(a => !a.is_archived)} value={accountId} onChange={setAccountId} /></div>
 
-        <Label>Category (optional)</Label>
-        <div className="mb-5 flex flex-wrap gap-2">
-          <Chip selected={categoryId == null} onClick={() => setCategoryId(null)}>No category</Chip>
-          {expenseCategories.map(c => <Chip key={c.id} selected={categoryId === c.id} onClick={() => setCategoryId(c.id)}><CategoryIcon category={c} size={20} />{c.name}</Chip>)}
+        <div className="mb-5">
+          <CategoryPicker label="Category (optional)" none="No category" categories={expenseCategories} selected={categoryId ? [categoryId] : []}
+            onToggle={id => setCategoryId(id === categoryId ? null : id)} onClear={() => setCategoryId(null)} />
         </div>
 
         <Label htmlFor="bill-note">Note (optional)</Label>

@@ -13,6 +13,12 @@ export function formatMoney(minor: number, currency = 'LKR', locale = 'en-LK'): 
   return new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'code' }).format(minor / 100);
 }
 
+/** An amount without its currency, for places that show the currency on its own: 150,000.00. */
+export function formatAmount(minor: number, locale = 'en-LK'): string {
+  if (!Number.isSafeInteger(minor)) throw new Error('Money must be an integer number of minor units');
+  return new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(minor / 100);
+}
+
 export function assertMinorUnits(value: number): void {
   if (!Number.isSafeInteger(value) || value < 0) throw new Error('Amount must be a nonnegative integer in minor units');
 }

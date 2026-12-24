@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, CreditCard } from 'lucide-react';
 import Link from 'next/link';
-import { formatMoney } from '@/core/money';
+import { formatAmount, formatMoney } from '@/core/money';
 import type { AccountRow, CategoryRow, TransactionRow } from '@/core/types';
 import { isTabRoot, pathOf } from '@/core/tabs';
 import { MerchantLogo } from './logos';
@@ -58,6 +58,42 @@ export function EmptyState({ title, body }: { title: string; body: string }) {
 
 export function Money({ minor, currency = 'LKR', className = '' }: { minor: number; currency?: string; className?: string }) {
   return <span className={`font-mono tabular-nums ${className}`}>{formatMoney(minor, currency)}</span>;
+}
+
+/**
+ * A large figure that always stays on one line inside its box: `size` px, or smaller when it is too long for the width there is.
+ * Every character of the mono font is 0.6em wide, so the length alone says how large it can be. `length` fits it as if it had
+ * that many characters, to keep figures next to each other the same size.
+ */
+export function FitFigure({ text, size, length = text.length, className = '' }: { text: string; size: number; length?: number; className?: string }) {
+  return (
+    <span className={`@container block ${className}`}>
+      <span className="block whitespace-nowrap font-mono tabular-nums" style={{ fontSize: `min(${size}px, ${(100 / (Math.max(length, text.length, 1) * 0.605)).toFixed(2)}cqw)` }}>{text}</span>
+    </span>
+  );
+}
+
+export interface Stat { label: string; minor: number; currency?: string; className?: string; note?: React.ReactNode }
+
+/** Two amounts side by side. The currency sits by the label, which leaves the card's whole width to the figure. */
+export function StatPair({ stats }: { stats: [Stat, Stat] }) {
+  const figures = stats.map(stat => formatAmount(stat.minor));
+  const length = Math.max(...figures.map(f => f.length));
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      {stats.map((stat, i) => (
+        <Card key={stat.label} className="flex min-w-0 flex-col">
+          <p className="flex items-baseline justify-between gap-2 text-[12px] text-muted">
+            <span className="min-w-0 truncate">{stat.label}</span>
+            <span className="font-mono text-[11px] text-subtle">{stat.currency ?? 'LKR'}</span>
+          </p>
+          {/* The same line height whatever the size, so the cards don't change height between months. */}
+          <FitFigure text={figures[i]} size={20} length={length} className={`mt-2 leading-7 ${stat.className ?? 'text-ink'}`} />
+          {stat.note}
+        </Card>
+      ))}
+    </div>
+  );
 }
 
 export { BankLogo } from './logos';

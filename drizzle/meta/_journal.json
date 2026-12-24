@@ -57,6 +57,13 @@
       "when": 1796934784444,
       "tag": "0007_massive_echo",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798133627033,
+      "tag": "0008_outgoing_sebastian_shaw",
+      "breakpoints": true
     }
   ]
 }

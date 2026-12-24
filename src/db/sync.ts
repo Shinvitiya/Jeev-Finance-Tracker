@@ -11,6 +11,7 @@ const TABLES = {
   budget_categories: schema.budgetCategories,
   ious: schema.ious,
   bills: schema.bills,
+  cost_templates: schema.costTemplates,
 } as const;
 
 /** Columns the server owns. A push can't set them. */

@@ -140,6 +140,26 @@ export interface BillRow {
   updated_at: string;
 }
 
+/** One expense in a cost template. Kept inside the template row (as JSON) so the template syncs as a whole. */
+export interface CostTemplateItem {
+  merchant: string;
+  amount_minor: number;
+  category_id: string | null;
+  note: string | null;
+}
+
+/** Expenses that are often logged together, such as the bus fares and snack of a trip to the gym. */
+export interface CostTemplateRow {
+  id: string;
+  name: string;
+  currency: string;
+  /** The account the expenses are usually paid from. */
+  account_id: string | null;
+  items_json: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface MerchantRuleRow {
   id: string;
   match_type: 'contains' | 'equals';

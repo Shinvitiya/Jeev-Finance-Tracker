@@ -3,6 +3,7 @@
 import { ChevronDown, ChevronLeft, Loader2, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CategoryPicker } from '@/components/category-picker';
 import { Collapse } from '@/components/collapse';
 import { useFinance } from '@/components/finance-provider';
 import { MerchantLogo, resetLearnedDomains } from '@/components/logos';
@@ -47,12 +48,8 @@ function Editor({ merchant, onDone }: { merchant: Merchant; onDone: (changed: bo
       <label className="block text-[12px] font-medium text-muted">Name
         <input value={name} onChange={e => setName(e.target.value)} maxLength={40} className={`${field} mt-1`} />
       </label>
-      <label className="block text-[12px] font-medium text-muted">Category
-        <select value={categoryId} onChange={e => setCategoryId(e.target.value)} className={`${field} mt-1`}>
-          <option value="">No category</option>
-          {expense.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </label>
+      <CategoryPicker label="Category" none="No category" categories={expense} selected={categoryId ? [categoryId] : []}
+        onToggle={id => setCategoryId(id === categoryId ? '' : id)} onClear={() => setCategoryId('')} />
       <label className="block text-[12px] font-medium text-muted">Website, for the logo
         <input value={domain} onChange={e => setDomain(e.target.value)} placeholder="keellssuper.com" autoCapitalize="off" autoCorrect="off" spellCheck={false} className={`${field} mt-1`} />
       </label>

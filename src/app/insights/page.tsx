@@ -1,9 +1,9 @@
 'use client';
 
-import { categoryColor } from '@/components/category-icon';
+import { categoryColor, CategoryIcon } from '@/components/category-icon';
 import { useFinance } from '@/components/finance-provider';
 import { SpendingChart, type SpendBar } from '@/components/spending-chart';
-import { Card, EmptyState, Header, Money, MonthSwitcher, Screen, SectionTitle } from '@/components/ui';
+import { Card, EmptyState, Header, Money, MonthSwitcher, Screen, SectionTitle, StatPair } from '@/components/ui';
 import { monthSummary, spendInFirstDays, yearFlow } from '@/core/summary';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -41,20 +41,20 @@ export default function Insights() {
     <Screen>
       <Header title="Insights" right={<MonthSwitcher month={month} onChange={setMonth} />} />
 
-      <div className="grid grid-cols-2 gap-3">
-        <Card>
-          <p className="text-[12px] text-muted">Spent</p>
-          <Money minor={summary.netSpendMinor} className="mt-1 block text-[15px] font-medium" />
-          <p className="mt-1 text-[12px] text-muted">
-            {change == null ? `No spending ${compareLabel}` : Math.round(change * 100) === 0 ? `Same as ${compareLabel}` : `${change > 0 ? '+' : '−'}${Math.abs(Math.round(change * 100))}% vs ${compareLabel}`}
-          </p>
-        </Card>
-        <Card>
-          <p className="text-[12px] text-muted">{kept >= 0 ? 'Kept' : 'Overspent'}</p>
-          <Money minor={Math.abs(kept)} className={`mt-1 block text-[15px] font-medium ${kept >= 0 ? 'text-income' : 'text-expense'}`} />
-          <p className="mt-1 text-[12px] text-muted">Money in minus spent</p>
-        </Card>
-      </div>
+      <StatPair stats={[
+        {
+          label: 'Spent', minor: summary.netSpendMinor,
+          note: (
+            <p className="mt-1 text-[12px] text-muted">
+              {change == null ? `No spending ${compareLabel}` : Math.round(change * 100) === 0 ? `Same as ${compareLabel}` : `${change > 0 ? '+' : '−'}${Math.abs(Math.round(change * 100))}% vs ${compareLabel}`}
+            </p>
+          ),
+        },
+        {
+          label: kept >= 0 ? 'Kept' : 'Overspent', minor: Math.abs(kept), className: kept >= 0 ? 'text-income' : 'text-expense',
+          note: <p className="mt-1 text-[12px] text-muted">Money in minus spent</p>,
+        },
+      ]} />
 
       <SectionTitle title="By category" />
       <Card>
@@ -68,10 +68,10 @@ export default function Insights() {
             <ul className="space-y-2.5">
               {summary.byCategory.map(item => (
                 <li key={item.categoryId ?? 'none'} className="flex items-center gap-2.5 text-[13px]">
-                  <span className="size-2 shrink-0 rounded-[2px]" style={{ backgroundColor: categoryColor(categories.find(c => c.id === item.categoryId)) }} aria-hidden />
+                  <CategoryIcon category={categories.find(c => c.id === item.categoryId)} size={28} />
                   <span className="min-w-0 flex-1 truncate">{item.categoryName}</span>
                   <span className="w-10 text-right font-mono tabular-nums text-subtle">{Math.round((item.amountMinor / total) * 100)}%</span>
-                  <Money minor={item.amountMinor} className="w-28 text-right" />
+                  <Money minor={item.amountMinor} className="min-w-28 text-right" />
                 </li>
               ))}
             </ul>

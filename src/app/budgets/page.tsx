@@ -57,7 +57,7 @@ export default function Budgets() {
               <Link key={p.budget.id} href={`/budgets/${p.budget.id}`} className="block py-4 transition-colors active:bg-surface-alt">
                 <div className="flex items-center gap-3">
                   <div className="flex -space-x-1">
-                    {p.categoryIds.slice(0, 3).map(id => <span key={id} className="rounded-md ring-2 ring-surface"><CategoryIcon category={categories.find(c => c.id === id)} size={24} /></span>)}
+                    {p.categoryIds.slice(0, 3).map(id => <span key={id} className="rounded-lg ring-2 ring-surface"><CategoryIcon category={categories.find(c => c.id === id)} size={28} /></span>)}
                   </div>
                   <h2 className="min-w-0 flex-1 truncate text-[14px] font-medium">{p.budget.name}</h2>
                   <span className="text-right">

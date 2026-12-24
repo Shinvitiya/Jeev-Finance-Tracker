@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { OutboxEntry } from '@/core/outbox';
-import type { AccountRow, BillRow, BudgetRow, IouRow, TransactionRow } from '@/core/types';
+import type { AccountRow, BillRow, BudgetRow, CostTemplateRow, IouRow, TransactionRow } from '@/core/types';
 
 /** An account as stored on the phone: the row plus its place in the Wallet stack (0 is at the back). */
 export type StoredAccount = AccountRow & { sort_order: number };
@@ -20,6 +20,7 @@ export class JeevDatabase extends Dexie {
   budget_categories!: EntityTable<StoredBudgetCategory, 'key'>;
   ious!: EntityTable<IouRow, 'id'>;
   bills!: EntityTable<BillRow, 'id'>;
+  cost_templates!: EntityTable<CostTemplateRow, 'id'>;
   outbox!: EntityTable<OutboxEntry, 'key'>;
   meta!: EntityTable<MetaRecord, 'key'>;
 
@@ -35,6 +36,9 @@ export class JeevDatabase extends Dexie {
     });
     // Money owed and bills. Existing data is untouched; the new tables start empty.
     this.version(2).stores({ ious: 'id', bills: 'id' });
+    // Cost templates. An older copy of the app skips any it is sent and still moves its cursor past them, so start the cursor
+    // again and pull everything once more; rows that are already here are left as they are.
+    this.version(3).stores({ cost_templates: 'id' }).upgrade(tx => tx.table('meta').delete('cursor'));
   }
 }
 

@@ -1,4 +1,4 @@
-import type { AccountRow, BillRow, BudgetRow, IouRow, TransactionRow } from '@/core/types';
+import type { AccountRow, BillRow, BudgetRow, CostTemplateRow, IouRow, TransactionRow } from '@/core/types';
 
 /** Everything the app keeps on the device. A new install starts with none of it. */
 export interface FinanceData {
@@ -10,8 +10,10 @@ export interface FinanceData {
   ious: IouRow[];
   /** Subscriptions and instalment plans. */
   bills: BillRow[];
+  /** Expenses often logged together. */
+  costTemplates: CostTemplateRow[];
 }
 
 export function emptyFinanceData(): FinanceData {
-  return { accounts: [], transactions: [], budgets: [], budgetCategories: [], ious: [], bills: [] };
+  return { accounts: [], transactions: [], budgets: [], budgetCategories: [], ious: [], bills: [], costTemplates: [] };
 }

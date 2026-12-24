@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useFinance } from '@/components/finance-provider';
 import { bankCardTheme, BankWordmark, CardNetworkMark } from '@/components/logos';
 import { Pencil, Plus, X } from 'lucide-react';
-import { Card, EmptyState, Header, Money, Screen, TransactionItem } from '@/components/ui';
+import { Card, EmptyState, Header, Money, Screen, StatPair, TransactionItem } from '@/components/ui';
 import { moveItem } from '@/core/reorder';
 import type { AccountRow } from '@/core/types';
 import { accountDisplays, type AccountDisplay } from '@/lib/balances';
@@ -67,27 +67,25 @@ function AccountDetails({ display }: { display: AccountDisplay }) {
     .reduce((sum, t) => sum + (t.direction === 'expense' ? t.amount_minor : t.direction === 'refund' ? -t.amount_minor : 0), 0);
   return (
     <div className="animate-[fade-up_.25s_ease-out]">
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        <Card>
-          <p className="text-[12px] text-muted">{credit ? 'Card balance' : label}</p>
-          <Money minor={(credit ? owedMinor : amountMinor) ?? 0} className="mt-1 block text-[15px] font-medium" />
-          {credit && availableMinor != null ? <p className="mt-1 text-[12px] text-muted"><Money minor={availableMinor} /> available</p> : null}
-          {!credit ? <p className="mt-1 text-[12px] text-muted">{account.bank_name ?? 'Cash on hand'}</p> : null}
-        </Card>
-        {credit ? (
-          <Card className="flex flex-col">
-            <p className="text-[12px] text-muted">Credit limit</p>
-            <Money minor={account.credit_limit_minor ?? 0} className="mt-1 block text-[15px] font-medium" />
-            <div className="mt-2 h-1 rounded-full bg-surface-alt"><div className="h-1 rounded-full bg-expense" style={{ width: `${Math.min(100, ((owedMinor ?? 0) / Math.max(account.credit_limit_minor ?? 1, 1)) * 100)}%` }} /></div>
-            <Link href="/transaction/new" className="mt-auto flex h-9 items-center justify-center rounded-full bg-surface-alt pt-0 text-[13px] font-medium text-ink hover:bg-line">Pay card</Link>
-          </Card>
-        ) : (
-          <Card>
-            <p className="text-[12px] text-muted">Spent this month</p>
-            <Money minor={spentThisMonth} className="mt-1 block text-[15px] font-medium" />
-            <p className="mt-1 text-[12px] text-muted">From this account</p>
-          </Card>
-        )}
+      <div className="mt-5">
+        <StatPair stats={credit ? [
+          {
+            label: 'Card balance', minor: owedMinor ?? 0, currency: account.currency,
+            note: availableMinor != null ? <p className="mt-1 text-[12px] text-muted"><Money minor={availableMinor} currency={account.currency} /> available</p> : null,
+          },
+          {
+            label: 'Credit limit', minor: account.credit_limit_minor ?? 0, currency: account.currency,
+            note: (
+              <>
+                <div className="mb-3 mt-2 h-1 rounded-full bg-surface-alt"><div className="h-1 rounded-full bg-expense" style={{ width: `${Math.min(100, ((owedMinor ?? 0) / Math.max(account.credit_limit_minor ?? 1, 1)) * 100)}%` }} /></div>
+                <Link href="/transaction/new" className="mt-auto flex h-9 items-center justify-center rounded-full bg-surface-alt text-[13px] font-medium text-ink hover:bg-line">Pay card</Link>
+              </>
+            ),
+          },
+        ] : [
+          { label, minor: amountMinor ?? 0, currency: account.currency, note: <p className="mt-1 text-[12px] text-muted">{account.bank_name ?? 'Cash on hand'}</p> },
+          { label: 'Spent this month', minor: spentThisMonth, currency: account.currency, note: <p className="mt-1 text-[12px] text-muted">From this account</p> },
+        ]} />
       </div>
       <Link href={`/accounts/${account.id}/edit`} className="mt-3 flex h-10 items-center justify-center gap-2 rounded-xl border border-line bg-surface text-[13px] font-medium text-ink hover:bg-surface-alt"><Pencil size={14} />Edit account</Link>
       <h2 className="mb-2 mt-8 px-1 text-[15px] font-medium">Latest transactions</h2>
