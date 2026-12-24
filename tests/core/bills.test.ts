@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { billProblem, billStatus, buildBill, dueDateOf, dueLabel, endBill, lastDueDate, markPaid, monthlyMinor, nextDueDate, paymentTransaction, remainingMinor, resumeBill, scheduleLabel, totalMinor, type BillInput } from '../../src/core/bills';
+import { billProblem, billStatus, buildBill, dueDateOf, dueLabel, endBill, lastDueDate, markPaid, monthlyMinor, nextDueDate, paymentTransaction, remainingMinor, resumeBill, scheduleLabel, totalMinor, unmarkPaid, type BillInput } from '../../src/core/bills';
 import type { BillRow } from '../../src/core/types';
 
 const NOW = '2026-12-11T09:00:00.000Z';
@@ -121,5 +121,16 @@ describe('buildBill and billProblem', () => {
     assert.ok(billProblem({ ...input, totalPayments: 2 }, 3));
     assert.equal(billProblem({ ...input, totalPayments: 3 }, 3), null);
     assert.equal(billProblem(input), null);
+  });
+});
+
+describe('unmarkPaid', () => {
+  it('takes back the last payment, which makes a finished plan active again', () => {
+    const plan = bill({ total_payments: 2, paid_count: 1, start_date: '2026-12-15' });
+    const paid = markPaid(plan, NOW);
+    assert.equal(billStatus(paid), 'completed');
+    const undone = unmarkPaid(paid, NOW);
+    assert.equal(nextDueDate(undone), nextDueDate(plan));
+    assert.equal(unmarkPaid(bill(), NOW).paid_count, 0);
   });
 });

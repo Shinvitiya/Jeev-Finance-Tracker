@@ -6,6 +6,7 @@ import { iouProblem, outstandingMinor, paidMinor, parsePayments, type IouInput }
 import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
 import type { IouKind, IouRow } from '@/core/types';
 import { useConfirm } from './confirm-dialog';
+import { DoneButton } from './done-button';
 import { DateField } from './date-picker';
 import { useFinance } from './finance-provider';
 import { AccountChips, Chip, Hint, inputClass, Label, SheetHeader, SwitchRow } from './form-parts';
@@ -45,15 +46,16 @@ function Payments({ iou }: { iou: IouRow }) {
   const [error, setError] = useState<string | null>(null);
   const accountName = (id: string | null) => accounts.find(a => a.id === id)?.name ?? 'No account';
 
-  function submit() {
+  function submit(): boolean {
     const minor = parseMoney(amount);
-    if (minor == null || minor <= 0) return setError('Enter an amount greater than zero');
-    if (minor > left) return setError(`That is more than the ${formatMoney(left, iou.currency)} outstanding`);
+    const problem = minor == null || minor <= 0 ? 'Enter an amount greater than zero' : minor > left ? `That is more than the ${formatMoney(left, iou.currency)} outstanding` : null;
+    if (problem || minor == null) { setError(problem); return false; }
     // The account only matters when the payment is counted as income, which adds an income transaction to it.
     const counted = lent && income;
     payIou(iou.id, { amountMinor: minor, accountId: counted ? accountId : null, countAsIncome: counted });
     setError(null);
     setAmount(formatMoneyInput(left - minor));
+    return true;
   }
 
   function undo(index: number) {
@@ -102,7 +104,7 @@ function Payments({ iou }: { iou: IouRow }) {
             </>
           ) : null}
           {error ? <p role="alert" className="mb-3 text-[13px] text-expense">{error}</p> : null}
-          <button type="button" onClick={submit} className="h-11 w-full rounded-lg bg-ink text-[14px] font-medium text-background transition-transform active:scale-[.98]">{lent ? 'Mark received' : 'Mark paid back'}</button>
+          <DoneButton done={lent ? 'Received' : 'Paid back'} onPress={submit}>{lent ? 'Mark received' : 'Mark paid back'}</DoneButton>
         </section>
       ) : null}
     </>

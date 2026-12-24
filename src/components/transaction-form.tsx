@@ -4,11 +4,13 @@ import { Plus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { use, useState } from 'react';
+import { formatLocalDate, todayLocal } from '@/core/local-date';
 import { formatMoney, parseMoney } from '@/core/money';
 import { suggestTransactions, type PastTransaction } from '@/core/suggestions';
 import type { Direction, TransactionRow } from '@/core/types';
 import { CategoryPicker } from './category-picker';
 import { CostTemplateLog } from './cost-template-log';
+import { DateField } from './date-picker';
 import { useFinance } from './finance-provider';
 import { MerchantLogo } from './logos';
 import { useSwipeToClose } from './swipe-to-close';
@@ -54,6 +56,8 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
   const [cardId, setCardId] = useState<string | null>(existing?.transfer_account_id ?? null);
   const [categoryId, setCategoryId] = useState<string | null>(existing?.category_id ?? null);
   const [notes, setNotes] = useState(existing?.notes ?? '');
+  const originalDate = existing ? formatLocalDate(new Date(existing.occurred_at)) : todayLocal();
+  const [date, setDate] = useState(originalDate);
   const [error, setError] = useState<string | null>(null);
   // The template being logged instead of a single transaction. What was typed in the form stays for going back to it.
   const [templateId, setTemplateId] = useState<string | null>(null);
@@ -89,10 +93,11 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
     if (minor == null || minor <= 0) return setError('Enter an amount greater than zero');
     if (mode !== 'card_payment' && !merchant.trim()) return setError(`Enter a ${nameLabel.toLowerCase()}`);
     if (mode === 'card_payment' && (!accountId || !cardId)) return setError('Choose the account you paid from and the card you paid');
+    if (date !== originalDate && date > todayLocal()) return setError('Choose today or an earlier date');
     saveTransaction({
       id: existing?.id, amountMinor: minor, direction, merchant: merchant.trim() || 'Credit card payment',
       accountId, transferAccountId: mode === 'card_payment' ? cardId : null, currency: foreign ? 'LKR' : undefined,
-      categoryId: mode === 'card_payment' ? null : categoryId, notes: notes.trim() || null,
+      categoryId: mode === 'card_payment' ? null : categoryId, notes: notes.trim() || null, date: date === originalDate ? undefined : date,
     });
     router.back();
   }
@@ -160,6 +165,9 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
             </ul>
           </div>
         ) : null}
+
+        <Label>Date</Label>
+        <DateField value={date} onChange={value => { setDate(value); setError(null); }} />
 
         <Label>{mode === 'card_payment' ? 'Paid from' : 'Account'}</Label>
         <div className="mb-5 flex flex-wrap gap-2">

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useConfirm } from '@/components/confirm-dialog';
 import { useFinance } from '@/components/finance-provider';
+import { LinkedPage } from '@/components/linked-page';
 import { Card, EmptyState, Header, Screen, TransactionItem } from '@/components/ui';
 import { useTransactionPages } from '@/components/use-transaction-pages';
 import { canQuickConfirm } from '@/core/review';
@@ -35,10 +36,14 @@ function ReviewActions({ id, confirmable }: { id: string; confirmable: boolean }
   );
 }
 
-export default function Activity() {
+/** The Home review banner links here with ?review=1. */
+export default function ActivityPage() {
+  return <LinkedPage param="review" page={Activity} />;
+}
+
+function Activity({ linked }: { linked: string | null }) {
   const { categories, accounts } = useFinance();
-  // The Home review banner links here with ?review=1. The provider renders pages only in the browser, so window exists.
-  const [filter, setFilter] = useState<Filter>(() => (new URLSearchParams(window.location.search).get('review') ? 'review' : 'all'));
+  const [filter, setFilter] = useState<Filter>(linked ? 'review' : 'all');
   const [search, setSearch] = useState('');
   // Wait for a pause in typing before querying, so each keystroke isn't a database round trip.
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -66,7 +71,7 @@ export default function Activity() {
       <Header title="Activity" />
       <label className="mb-3 flex h-9 items-center gap-2 rounded-xl border border-transparent bg-surface px-3 text-muted focus-within:border-ink/30">
         <Search size={15} />
-        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search" className="w-full bg-transparent text-[14px] text-ink outline-none placeholder:text-subtle" />
+        <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Merchant, amount, category or account" aria-label="Search transactions" className="w-full bg-transparent text-[14px] text-ink outline-none placeholder:text-subtle" />
       </label>
       <div className="-mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {FILTERS.map(f => (

@@ -1,11 +1,13 @@
 'use client';
 
 import { ChevronRight } from 'lucide-react';
+import Link from 'next/link';
 import { categoryColor, CategoryIcon } from '@/components/category-icon';
 import { ChartCarousel } from '@/components/chart-carousel';
 import { useFinance } from '@/components/finance-provider';
 import { dailyBars, SpendingChart } from '@/components/spending-chart';
 import { CardThumbnail } from '@/components/logos';
+import { spendingHref } from '@/components/spending-detail';
 import { TabLink } from '@/components/tab-history';
 import { accountSubtitle, Card, EmptyState, FitFigure, Header, Money, MonthSwitcher, Screen, SectionTitle, StatPair, TransactionItem } from '@/components/ui';
 import { formatMoney } from '@/core/money';
@@ -80,7 +82,7 @@ export default function Home() {
         {topCategories.length ? topCategories.map(item => {
           const category = categories.find(c => c.id === item.categoryId);
           return (
-            <div key={item.categoryId ?? 'none'} className="flex items-center gap-3">
+            <Link key={item.categoryId ?? 'none'} href={spendingHref({ categoryId: item.categoryId })} className="flex items-center gap-3 transition-opacity active:opacity-60">
               <CategoryIcon category={category} size={32} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
@@ -91,7 +93,7 @@ export default function Home() {
                   <div className="h-1 rounded-full" style={{ width: `${Math.min(100, (item.amountMinor / Math.max(summary.netSpendMinor, 1)) * 100)}%`, backgroundColor: categoryColor(category) }} />
                 </div>
               </div>
-            </div>
+            </Link>
           );
         }) : <EmptyState title="No spending yet" body="Add a transaction to see where your money goes" />}
       </Card>

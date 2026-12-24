@@ -1,4 +1,5 @@
 import type { NextRequest } from 'next/server';
+import { failureReason } from '@/core/db-errors';
 import { isSyncTable, type PushChange } from '@/core/sync';
 import { applyChange, type ChangeResult } from '@/db/sync';
 import { currentUserId } from '@/lib/auth/session';
@@ -21,7 +22,8 @@ function parseChanges(body: unknown): PushChange[] | null {
 
 /**
  * Takes the changes a phone queued while offline. Replies with what happened to each, keyed `table:key`: `applied`, `stale`
- * (a newer edit already won) or `rejected`. The phone clears all three from its outbox.
+ * (a newer edit already won) or `rejected`. The phone clears all three from its outbox. If the database fails part way, the
+ * whole push answers 503 and the phone sends it again; repeating a change that was already applied does no harm.
  */
 export async function POST(request: NextRequest) {
   const userId = await currentUserId();
@@ -33,7 +35,13 @@ export async function POST(request: NextRequest) {
   const results: Record<string, ChangeResult> = {};
   for (let i = 0; i < changes.length; i += BATCH) {
     const batch = changes.slice(i, i + BATCH);
-    const done = await Promise.all(batch.map(change => applyChange(userId, change)));
+    let done: ChangeResult[];
+    try {
+      done = await Promise.all(batch.map(change => applyChange(userId, change)));
+    } catch (error) {
+      console.error('Sync push failed:', failureReason(error));
+      return Response.json({ error: 'unavailable' }, { status: 503 });
+    }
     batch.forEach((change, j) => { results[`${change.table}:${change.key}`] = done[j]; });
   }
   return Response.json({ results });

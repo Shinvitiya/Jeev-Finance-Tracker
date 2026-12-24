@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useFinance } from '@/components/finance-provider';
+import { LinkedPage } from '@/components/linked-page';
 import { bankCardTheme, BankWordmark, CardNetworkMark } from '@/components/logos';
 import { Pencil, Plus, X } from 'lucide-react';
 import { Card, EmptyState, Header, Money, Screen, StatPair, TransactionItem } from '@/components/ui';
@@ -98,15 +99,19 @@ function AccountDetails({ display }: { display: AccountDisplay }) {
   );
 }
 
+/** Home's account rows link here with ?account=<id> to open that card's details. */
+export default function AccountsPage() {
+  return <LinkedPage param="account" page={Accounts} />;
+}
+
 /**
  * Wallet-style stack: cards overlap so only their top edge shows. Tapping one lifts it to the top
  * and shows its details; the rest drop away until you tap Done.
  */
-export default function Accounts() {
+function Accounts({ linked }: { linked: string | null }) {
   const { accounts, transactions, reorderAccounts } = useFinance();
   const displays = accountDisplays(accounts, transactions);
-  // Home's account rows link here with ?account=<id> to open that card's details. The provider renders pages only in the browser, so window exists.
-  const [selectedId, setSelectedId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('account'));
+  const [selectedId, setSelectedId] = useState<string | null>(linked);
   const selected = displays.find(d => d.account.id === selectedId) ?? null;
   const count = displays.length;
   // Container height in card heights: one full card plus a peek per extra card, or one card when expanded.

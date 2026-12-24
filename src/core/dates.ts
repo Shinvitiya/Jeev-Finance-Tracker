@@ -1,3 +1,4 @@
+import { isLocalDate, parseLocalDate } from './local-date';
 import type { BudgetRecurrence } from './types';
 
 export function monthBounds(anchor: Date): { start: string; end: string } {
@@ -8,7 +9,8 @@ export function monthBounds(anchor: Date): { start: string; end: string } {
 
 /** Half-open local-calendar periods; ISO timestamps are UTC for database comparison. */
 export function budgetPeriod(startDate: string, recurrence: BudgetRecurrence, anchor: Date): { start: string; end: string } {
-  const start = new Date(startDate);
+  // A plain date is a day on the person's own calendar. `new Date` would read it as UTC, a day early west of Greenwich.
+  const start = isLocalDate(startDate) ? parseLocalDate(startDate) : new Date(startDate);
   if (Number.isNaN(start.getTime())) throw new Error('Invalid budget start date');
   let cursor = new Date(start.getFullYear(), start.getMonth(), start.getDate());
   const target = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate());

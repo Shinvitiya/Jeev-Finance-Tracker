@@ -1,5 +1,6 @@
 import { and, asc, eq, getTableColumns, gt, lte, sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
+import { isRowRefused } from '@/core/db-errors';
 import type { SyncTable } from '@/core/outbox';
 import { pagePull, pickColumns, splitLinkKey, SYNC_TABLES, type PushChange } from '@/core/sync';
 import { db, schema } from './index';
@@ -30,7 +31,8 @@ function clampStamp(value: string, now = Date.now()): string | null {
 /**
  * Applies one change from the phone for one user. The later `updated_at` wins: an older change to a row that has since been
  * edited is `stale` and ignored. Anything malformed, or refused by the database (such as a second copy of the same SMS), is
- * `rejected` so the phone stops retrying it.
+ * `rejected` so the phone stops retrying it. Any other failure, such as the database being unreachable, is thrown: the phone
+ * must keep the change and send it again, or the edit would be lost.
  */
 export async function applyChange(userId: string, change: PushChange): Promise<ChangeResult> {
   const table = TABLES[change.table];
@@ -65,8 +67,9 @@ export async function applyChange(userId: string, change: PushChange): Promise<C
       })
       .returning({ rev: cols.rev });
     return rows.length ? 'applied' : 'stale';
-  } catch {
-    return 'rejected';
+  } catch (error) {
+    if (isRowRefused(error)) return 'rejected';
+    throw error;
   }
 }
 

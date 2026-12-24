@@ -27,6 +27,8 @@ export function SpendingChart({ bars, height = 140, emptyLabel = 'No spending', 
   const max = Math.max(1, ...bars.map(b => b.valueMinor));
   const average = past.length ? past.reduce((t, b) => t + b.valueMinor, 0) / past.length : 0;
   const focus = bars[active];
+  // The label sits at the right end of the line, unless the last bar is tall enough to cover it there.
+  const labelLeft = (bars.at(-1)?.valueMinor ?? 0) > average && (bars[0]?.valueMinor ?? 0) <= average;
 
   return (
     <div>
@@ -37,7 +39,7 @@ export function SpendingChart({ bars, height = 140, emptyLabel = 'No spending', 
       <div className="relative" style={{ height }}>
         {average > 0 ? (
           <div className="pointer-events-none absolute inset-x-0 border-t border-dashed border-line" style={{ bottom: `${(average / max) * 100}%` }}>
-            <span className="absolute -top-4 right-0 font-mono text-[10px] text-subtle">avg</span>
+            <span className={`absolute -top-4 font-mono text-[10px] text-subtle ${labelLeft ? 'left-0' : 'right-0'}`}>avg</span>
           </div>
         ) : null}
         <div className="flex h-full items-end gap-[3px] border-b border-line" role="group" aria-label={ariaLabel}>

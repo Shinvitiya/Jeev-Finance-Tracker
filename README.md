@@ -302,7 +302,7 @@ Optional: `GEMINI_MODEL` overrides which Gemini model is tried first.
 - `src/core/` has framework-free domain logic: money, dates, SMS parsing, account matching, credit cards, the merchant directory.
 - `src/db/` has server-side database and Gemini code.
 - `src/sync/` and `src/lib/` hold the offline store, sync and shared helpers.
-- `src/backup/` is the Excel backup workbook format.
+- `src/backup/` is the Excel backup workbook format, and turning the app's data into one and back (**Settings → Backup and export**).
 - `drizzle/` holds the SQL migrations. After changing `src/db/schema.ts`, run `npm run db:generate`, then `npm run db:migrate`. `vercel.json` applies them on production deploys through `npm run db:migrate:deploy`.
 - `tests/` holds the unit tests.
 

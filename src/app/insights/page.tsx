@@ -1,9 +1,14 @@
 'use client';
 
+import Link from 'next/link';
 import { categoryColor, CategoryIcon } from '@/components/category-icon';
 import { useFinance } from '@/components/finance-provider';
+import { MerchantLogo } from '@/components/logos';
 import { SpendingChart, type SpendBar } from '@/components/spending-chart';
+import { spendingHref } from '@/components/spending-detail';
 import { Card, EmptyState, Header, Money, MonthSwitcher, Screen, SectionTitle, StatPair } from '@/components/ui';
+import { formatMoney } from '@/core/money';
+import { monthForecast, topMerchants } from '@/core/spending-detail';
 import { monthSummary, spendInFirstDays, yearFlow } from '@/core/summary';
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -23,6 +28,8 @@ export default function Insights() {
   const change = previousSpend ? (summary.netSpendMinor - previousSpend) / previousSpend : null;
   const kept = summary.incomeMinor - summary.netSpendMinor;
   const total = Math.max(summary.netSpendMinor, 1);
+  const forecast = inProgress ? monthForecast(summary.netSpendMinor, today) : null;
+  const merchants = topMerchants(transactions, month);
 
   const year = month.getFullYear();
   const bars: SpendBar[] = yearFlow(transactions, year).map(p => {
@@ -55,6 +62,7 @@ export default function Insights() {
           note: <p className="mt-1 text-[12px] text-muted">Money in minus spent</p>,
         },
       ]} />
+      {forecast != null ? <p className="mt-3 px-1 text-[12px] text-muted">At this rate, {MONTH_NAMES[month.getMonth()]} comes to about <span className="font-mono tabular-nums text-ink">{formatMoney(forecast)}</span></p> : null}
 
       <SectionTitle title="By category" />
       <Card>
@@ -65,19 +73,39 @@ export default function Insights() {
                 <span key={item.categoryId ?? 'none'} style={{ width: `${(item.amountMinor / total) * 100}%`, backgroundColor: categoryColor(categories.find(c => c.id === item.categoryId)) }} />
               ))}
             </div>
-            <ul className="space-y-2.5">
+            <ul>
               {summary.byCategory.map(item => (
-                <li key={item.categoryId ?? 'none'} className="flex items-center gap-2.5 text-[13px]">
+                <li key={item.categoryId ?? 'none'}><Link href={spendingHref({ categoryId: item.categoryId })} className="-mx-2 flex items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] transition-colors hover:bg-surface-alt active:bg-surface-alt">
                   <CategoryIcon category={categories.find(c => c.id === item.categoryId)} size={28} />
                   <span className="min-w-0 flex-1 truncate">{item.categoryName}</span>
                   <span className="w-10 text-right font-mono tabular-nums text-subtle">{Math.round((item.amountMinor / total) * 100)}%</span>
                   <Money minor={item.amountMinor} className="min-w-28 text-right" />
-                </li>
+                </Link></li>
               ))}
             </ul>
           </>
         ) : <EmptyState title="No spending this month" body="Categories appear once you have expenses" />}
       </Card>
+
+      {merchants.length ? (
+        <>
+          <SectionTitle title="Top merchants" />
+          <Card className="py-3">
+            <ul>
+              {merchants.map(m => (
+                <li key={m.merchant}><Link href={spendingHref({ merchant: m.merchant })} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-alt active:bg-surface-alt">
+                  <MerchantLogo merchant={m.merchant} category={categories.find(c => c.id === m.categoryId)} size={28} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px]">{m.merchant}</span>
+                    <span className="block text-[12px] text-muted">{m.count === 1 ? '1 payment' : `${m.count} payments`}</span>
+                  </span>
+                  <Money minor={m.amountMinor} className="text-[13px]" />
+                </Link></li>
+              ))}
+            </ul>
+          </Card>
+        </>
+      ) : null}
 
       <SectionTitle title={`Spending in ${year}`} />
       <Card>

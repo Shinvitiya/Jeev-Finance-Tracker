@@ -20,6 +20,8 @@ interface SyncState {
 const SyncContext = createContext<SyncState | null>(null);
 /** Wait this long after the last change before syncing, so a burst of edits goes in one request. */
 const CHANGE_DELAY_MS = 1500;
+/** After a failed sync, try again this often while the app is on screen, so a change isn't left waiting for the next edit. */
+const RETRY_MS = 60_000;
 /** Set once someone has signed in on this phone, so being offline later doesn't send them to a sign-in they can't complete. */
 const SIGNED_IN_BEFORE = 'jeev.signedIn';
 
@@ -69,11 +71,17 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
   const syncNow = useCallback(async () => {
     if (!userId || claimed.current !== userId) return;
     setSyncing(true);
-    const result = await runSync();
-    if (result.pulled > 0) await reloadFromStorage();
-    setOutcome(result.outcome);
-    if (result.outcome === 'synced') setLastSyncedAt(new Date().toISOString());
-    setSyncing(false);
+    try {
+      const result = await runSync();
+      if (result.pulled > 0) await reloadFromStorage();
+      setOutcome(result.outcome);
+      if (result.outcome === 'synced') setLastSyncedAt(new Date().toISOString());
+    } catch {
+      // Without this a failed read of the phone's storage would leave the app saying "Syncing…" for good.
+      setOutcome('error');
+    } finally {
+      setSyncing(false);
+    }
   }, [userId, reloadFromStorage]);
 
   useEffect(() => {
@@ -104,6 +112,13 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       document.removeEventListener('visibilitychange', visible);
     };
   }, [userId, syncNow]);
+
+  useEffect(() => {
+    if (!userId || syncing || outcome === 'synced') return;
+    // Off screen it can wait: coming back to the app syncs anyway.
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void syncNow(); }, RETRY_MS);
+    return () => clearInterval(timer);
+  }, [userId, syncing, outcome, syncNow]);
 
   const signOut = useCallback(async () => {
     localStorage.removeItem(SIGNED_IN_BEFORE);

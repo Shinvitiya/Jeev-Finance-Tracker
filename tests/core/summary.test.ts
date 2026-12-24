@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { accountChanges, budgetProgress, monthSummary, spendInFirstDays, yearFlow } from '../../src/core/summary';
+import { accountChanges, budgetProgress, monthSummary, periodPace, spendInFirstDays, yearFlow } from '../../src/core/summary';
 import type { BudgetRow, CategoryRow, TransactionRow } from '../../src/core/types';
 
 const at = (y: number, m: number, d: number) => new Date(y, m, d, 12).toISOString();
@@ -79,4 +79,12 @@ test('the review count covers every item waiting, even from other months or in a
     tx({ id: 'd' }),
   ], categories, new Date(2026, 11, 8));
   assert.equal(summary.reviewCount, 3);
+});
+
+test('pace counts days of the budget\'s own period, not of the month', () => {
+  const day = (y: number, m: number, d: number) => new Date(y, m, d).toISOString();
+  // Monday 21 to Sunday 27 December, looked at on the Friday.
+  assert.deepEqual(periodPace(day(2026, 11, 21), day(2026, 11, 28), new Date(2026, 11, 25, 9)), { day: 5, days: 7, fraction: 5 / 7 });
+  assert.equal(periodPace(day(2026, 0, 1), day(2027, 0, 1), new Date(2026, 11, 31, 23)).fraction, 1);
+  assert.equal(periodPace(day(2026, 11, 1), day(2027, 0, 1), new Date(2026, 11, 1)).day, 1);
 });

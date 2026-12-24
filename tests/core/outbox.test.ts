@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { diffRows, outboxEntries, outboxKey } from '../../src/core/outbox';
+import { diffRows, outboxEntries, outboxKey, rebaseRows } from '../../src/core/outbox';
 
 type Row = { id: string; name: string; tags?: string[] };
 const key = (row: Row) => row.id;
@@ -36,5 +36,22 @@ describe('outboxEntries', () => {
     const first = outboxEntries('transactions', { upserts: [{ id: 't', name: '1' }], deletes: [] }, key, 'a');
     const second = outboxEntries('transactions', { upserts: [], deletes: ['t'] }, key, 'b');
     assert.equal(first[0].key, second[0].key);
+  });
+});
+
+describe('rebaseRows', () => {
+  const base: Row[] = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }];
+
+  it('keeps an edit, an addition and a deletion made while a sync changed other rows', () => {
+    const mine: Row[] = [{ id: 'new', name: 'Mine' }, { id: 'a', name: 'A edited' }, { id: 'b', name: 'B' }];
+    const theirs: Row[] = [{ id: 'a', name: 'A' }, { id: 'b', name: 'B remote' }, { id: 'c', name: 'C' }, { id: 'sms', name: 'Remote' }];
+    assert.deepEqual(rebaseRows(base, mine, theirs, key), [
+      { id: 'new', name: 'Mine' }, { id: 'a', name: 'A edited' }, { id: 'b', name: 'B remote' }, { id: 'sms', name: 'Remote' },
+    ]);
+  });
+
+  it('takes the stored copy as it is when nothing was edited, including rows a sync removed', () => {
+    const theirs: Row[] = [{ id: 'a', name: 'A2' }];
+    assert.deepEqual(rebaseRows(base, base, theirs, key), theirs);
   });
 });

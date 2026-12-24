@@ -45,6 +45,29 @@ export const TABLES = {
   },
 } as const;
 
+/**
+ * Tables added after the format was fixed. They sit in their own sheets after the metadata, so older readers skip them, and a
+ * backup made before they existed still opens.
+ */
+export const EXTRA_TABLES = {
+  ious: {
+    sheet: 'Owed',
+    columns: ['id', 'kind', 'person', 'amount_minor', 'currency', 'account_id', 'note', 'opened_at', 'due_date', 'payments_json', 'created_at', 'updated_at'],
+  },
+  bills: {
+    sheet: 'Recurring',
+    columns: ['id', 'name', 'amount_minor', 'currency', 'account_id', 'category_id', 'every_n', 'unit', 'start_date', 'total_payments', 'paid_count', 'ended_at', 'note', 'created_at', 'updated_at'],
+  },
+  cost_templates: {
+    sheet: 'Templates',
+    columns: ['id', 'name', 'currency', 'account_id', 'items_json', 'created_at', 'updated_at'],
+  },
+} as const;
+
+export type ExtraTableName = keyof typeof EXTRA_TABLES;
+export type ExtraTables = { [K in ExtraTableName]: BackupRow[] };
+const EXTRA_NAMES = Object.keys(EXTRA_TABLES) as ExtraTableName[];
+
 export type TableName = keyof typeof TABLES;
 export type BackupRow = Record<string, unknown>;
 export type BackupTables = { [K in TableName]: BackupRow[] };
@@ -52,6 +75,8 @@ export type WorkbookSnapshot = {
   schemaVersion: 3;
   exportedAt: string;
   tables: BackupTables;
+  /** Absent in backups made before these tables existed. */
+  extra?: ExtraTables;
 };
 
 export type BackupPreview = {
@@ -126,9 +151,9 @@ function fail(message: string): never {
   throw new Error(`Invalid finance backup: ${message}`);
 }
 
-function assertRow(row: unknown, table: TableName, index: number): asserts row is BackupRow {
+function assertRow(row: unknown, table: TableName | ExtraTableName, index: number): asserts row is BackupRow {
   if (!isObject(row)) fail(`${table} row ${index + 1} is not an object`);
-  for (const column of TABLES[table].columns as readonly string[]) {
+  for (const column of { ...TABLES, ...EXTRA_TABLES }[table].columns as readonly string[]) {
     if (!(column in row)) fail(`${table} row ${index + 1} lacks ${column}`);
   }
   for (const [key, value] of Object.entries(row)) {
@@ -156,6 +181,24 @@ function getTables(input: unknown): BackupTables {
     const rows = source[table];
     if (!Array.isArray(rows)) fail(`missing ${table} table`);
     rows.forEach((row, index) => assertRow(row, table, index));
+    output[table] = rows as BackupRow[];
+  }
+  return output;
+}
+
+function getExtra(input: unknown): ExtraTables | undefined {
+  if (input === undefined) return undefined;
+  if (!isObject(input)) fail('extra tables are not an object');
+  const output = {} as ExtraTables;
+  for (const table of EXTRA_NAMES) {
+    const rows = input[table] ?? [];
+    if (!Array.isArray(rows)) fail(`${table} is not a table`);
+    const seen = new Set<string>();
+    rows.forEach((row, index) => {
+      assertRow(row, table, index);
+      if (typeof row.id !== 'string' || !row.id || seen.has(row.id)) fail(`${table} row ${index + 1} has a missing or repeated key`);
+      seen.add(row.id);
+    });
     output[table] = rows as BackupRow[];
   }
   return output;
@@ -194,7 +237,8 @@ export function validateSnapshot(input: unknown): WorkbookSnapshot {
       }
     }
   }
-  return { schemaVersion: 3, exportedAt, tables };
+  const extra = getExtra(input.extra);
+  return { schemaVersion: 3, exportedAt, tables, ...(extra ? { extra } : {}) };
 }
 
 function xml(value: string): string {
@@ -268,7 +312,9 @@ function workbookRels(sheetCount: number): string {
 
 export function createWorkbook(input: unknown): Uint8Array {
   const snapshot = validateSnapshot(input);
-  const sheetNames = [...TABLE_NAMES.map(table => TABLES[table].sheet), METADATA_SHEET];
+  const metadataIndex = TABLE_NAMES.length + 1;
+  const extra = snapshot.extra;
+  const sheetNames = [...TABLE_NAMES.map(table => TABLES[table].sheet), METADATA_SHEET, ...(extra ? EXTRA_NAMES.map(table => EXTRA_TABLES[table].sheet) : [])];
   const files: Record<string, Uint8Array> = {
     '[Content_Types].xml': strToU8(contentTypes(sheetNames.length)),
     '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
@@ -292,7 +338,12 @@ export function createWorkbook(input: unknown): Uint8Array {
     ['exportedAt', snapshot.exportedAt],
     ['counts', JSON.stringify(counts)],
   ];
-  files[`xl/worksheets/sheet${sheetNames.length}.xml`] = strToU8(worksheet(['key', 'value'], metadataRows));
+  files[`xl/worksheets/sheet${metadataIndex}.xml`] = strToU8(worksheet(['key', 'value'], metadataRows));
+  if (extra) EXTRA_NAMES.forEach((table, index) => {
+    const columns = EXTRA_TABLES[table].columns as readonly string[];
+    const rows = extra[table].map(row => [...columns.map(column => safeDisplay(row[column])), JSON.stringify(row)]);
+    files[`xl/worksheets/sheet${metadataIndex + 1 + index}.xml`] = strToU8(worksheet([...columns, '__record_json'], rows));
+  });
   return zipSync(files, { level: 2 });
 }
 
@@ -426,7 +477,17 @@ export function parseWorkbook(bytes: Uint8Array): WorkbookSnapshot {
     });
     if (expectedCounts && tables[table].length !== expectedCounts[table]) fail(`${table} row count differs from metadata`);
   });
-  return validateSnapshot({ schemaVersion: 3, exportedAt, tables });
+  // All of the added sheets or none: they are always written together.
+  const hasExtra = EXTRA_NAMES.every(table => workbook.includes(`name="${xml(EXTRA_TABLES[table].sheet)}"`));
+  const extra = hasExtra ? Object.fromEntries(EXTRA_NAMES.map((table, index) => {
+    const rows = parseWorksheet(textEntry(zip, `xl/worksheets/sheet${expectedNames.length + 1 + index}.xml`), strings);
+    const jsonColumn = rows[0]?.indexOf('__record_json') ?? -1;
+    if (jsonColumn < 0) fail(`${table} lacks exact record data`);
+    return [table, rows.slice(1).filter(row => row?.[jsonColumn]).map((row, rowIndex) => {
+      try { return JSON.parse(row[jsonColumn]) as unknown; } catch { return fail(`${table} row ${rowIndex + 1} has invalid record data`); }
+    })];
+  })) : undefined;
+  return validateSnapshot({ schemaVersion: 3, exportedAt, tables, extra });
 }
 
 export function previewWorkbook(bytes: Uint8Array): BackupPreview {
@@ -455,5 +516,8 @@ export function mergeSnapshots(currentInput: unknown, incomingInput: unknown): W
     }
     tables[table] = [...merged.values()];
   }
-  return validateSnapshot({ schemaVersion: 3, exportedAt: new Date().toISOString(), tables });
+  const extra = current.extra || incoming.extra ? Object.fromEntries(EXTRA_NAMES.map(table => [
+    table, [...new Map([...(current.extra?.[table] ?? []), ...(incoming.extra?.[table] ?? [])].map(row => [row.id, row])).values()],
+  ])) : undefined;
+  return validateSnapshot({ schemaVersion: 3, exportedAt: new Date().toISOString(), tables, extra });
 }

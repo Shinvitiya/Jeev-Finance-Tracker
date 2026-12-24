@@ -9,6 +9,7 @@ import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
 import type { BillRow, BillUnit } from '@/core/types';
 import { CategoryPicker } from './category-picker';
 import { useConfirm } from './confirm-dialog';
+import { DoneButton } from './done-button';
 import { MerchantLogo } from './logos';
 import { DateField } from './date-picker';
 import { useFinance } from './finance-provider';
@@ -19,7 +20,7 @@ import { Card, Money, Screen } from './ui';
 
 /** Where a bill stands, and the button that records its next payment. */
 function Status({ bill }: { bill: BillRow }) {
-  const { accounts, payBill, setBillEnded } = useFinance();
+  const { accounts, payBill, undoBillPayment, setBillEnded } = useFinance();
   const { confirm, dialog } = useConfirm();
   const status = billStatus(bill);
   const due = nextDueDate(bill);
@@ -29,6 +30,25 @@ function Status({ bill }: { bill: BillRow }) {
   const [accountId, setAccountId] = useState<string | null>(bill.account_id);
   const [addToActivity, setAddToActivity] = useState(true);
   const label = due ? dueLabel(due, today) : null;
+  // The payment just recorded here, to say so and offer to take it back. `count` ties it to the bill as it was then: once the
+  // bill has moved on (another device, an edit), undoing would take back a different payment.
+  const [recorded, setRecorded] = useState<{ dueDate: string; transactionId: string | null; count: number } | null>(null);
+
+  function pay() {
+    if (!due) return false;
+    setRecorded({ dueDate: due, transactionId: payBill(bill.id, { accountId, addToActivity }), count: bill.paid_count + 1 });
+    return true;
+  }
+
+  const receipt = recorded && recorded.count === bill.paid_count ? (
+    <div role="status" className="mt-3 flex animate-[fade-up_.25s_ease-out] items-start gap-3 rounded-lg bg-surface-alt px-3 py-2.5 text-[13px]">
+      <span className="min-w-0 flex-1">
+        <span className="block text-ink">{formatDay(recorded.dueDate, today)} payment marked paid</span>
+        <span className="block text-[12px] text-muted">{recorded.transactionId ? 'Added to Activity' : 'Not added to Activity'}{due ? ` · next due ${formatDay(due, today)}` : ' · that was the last one'}</span>
+      </span>
+      <button type="button" onClick={() => { undoBillPayment(bill.id, recorded.transactionId); setRecorded(null); }} className="-my-1 h-8 shrink-0 px-1 font-medium text-ink">Undo</button>
+    </div>
+  ) : null;
 
   function end() {
     confirm({
@@ -63,14 +83,13 @@ function Status({ bill }: { bill: BillRow }) {
           <div className="mb-5"><AccountChips accounts={accounts.filter(a => !a.is_archived)} value={accountId} onChange={setAccountId} /></div>
           <SwitchRow checked={addToActivity} onChange={setAddToActivity} title="Add to Activity"
             body={addToActivity ? 'Records it as an expense, so it counts in your spending and the account balance.' : 'Just ticks it off. Use this if your bank’s SMS already added it.'} />
-          <button type="button" onClick={() => payBill(bill.id, { accountId, addToActivity })} className="h-11 w-full rounded-lg bg-ink text-[14px] font-medium text-background transition-transform active:scale-[.98]">
-            Mark paid · {formatMoney(bill.amount_minor, bill.currency)}
-          </button>
+          <DoneButton done="Paid" onPress={pay}>Mark paid · {formatMoney(bill.amount_minor, bill.currency)}</DoneButton>
+          {receipt}
           <button type="button" onClick={end} className="mt-1 h-10 w-full text-[13px] font-medium text-muted hover:text-ink">{fixed ? 'Stop this plan' : 'I cancelled this'}</button>
         </section>
       ) : status === 'ended' ? (
         <button type="button" onClick={() => setBillEnded(bill.id, false)} className="mb-7 h-11 w-full rounded-xl border border-transparent bg-surface text-[14px] font-medium text-ink">Start tracking again</button>
-      ) : null}
+      ) : receipt ? <div className="mb-7">{receipt}</div> : null}
     </>
   );
 }

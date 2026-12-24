@@ -28,6 +28,12 @@ export function todayLocal(now: Date = new Date()): string {
   return formatLocalDate(now);
 }
 
+/** The instant `time`'s clock time falls on the calendar date `date`, for moving something to another day but not another hour. */
+export function atDate(date: string, time: Date): Date {
+  const day = parseLocalDate(date);
+  return new Date(day.getFullYear(), day.getMonth(), day.getDate(), time.getHours(), time.getMinutes(), time.getSeconds(), time.getMilliseconds());
+}
+
 /** Whole days from `from` to `to`; negative when `to` is earlier. Counted on the calendar, so a daylight saving change can't skew it. */
 export function daysBetween(from: string, to: string): number {
   const a = parseLocalDate(from);

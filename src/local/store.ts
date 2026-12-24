@@ -1,4 +1,4 @@
-import { diffRows, outboxEntries, type OutboxEntry, type RowDiff } from '@/core/outbox';
+import { diffRows, outboxEntries, rebaseRows, type OutboxEntry, type RowDiff } from '@/core/outbox';
 import type { BillRow, BudgetRow, CostTemplateRow, IouRow, TransactionRow } from '@/core/types';
 import type { FinanceData } from '@/lib/finance-data';
 import { localDb, type StoredAccount, type StoredBudgetCategory } from './db';
@@ -51,6 +51,20 @@ export function fromStored(stored: StoredData): FinanceData {
     bills: stored.bills,
     costTemplates: stored.cost_templates,
   };
+}
+
+/** The edits made on screen since `base`, put on top of what storage holds now. See `rebaseRows`. */
+export function rebaseData(base: StoredData, current: FinanceData, stored: StoredData): FinanceData {
+  const mine = toStored(current);
+  return fromStored({
+    accounts: rebaseRows(base.accounts, mine.accounts, stored.accounts, idOf),
+    transactions: rebaseRows(base.transactions, mine.transactions, stored.transactions, idOf),
+    budgets: rebaseRows(base.budgets, mine.budgets, stored.budgets, idOf),
+    budget_categories: rebaseRows(base.budget_categories, mine.budget_categories, stored.budget_categories, keyOfLink),
+    ious: rebaseRows(base.ious, mine.ious, stored.ious, idOf),
+    bills: rebaseRows(base.bills, mine.bills, stored.bills, idOf),
+    cost_templates: rebaseRows(base.cost_templates, mine.cost_templates, stored.cost_templates, idOf),
+  });
 }
 
 /** Reads the whole working copy. */

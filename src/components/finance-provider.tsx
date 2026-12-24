@@ -1,9 +1,10 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { billProblem, buildBill, endBill, markPaid, paymentTransaction, resumeBill, type BillInput } from '@/core/bills';
+import { billProblem, buildBill, endBill, markPaid, paymentTransaction, resumeBill, unmarkPaid, type BillInput } from '@/core/bills';
 import { buildCostTemplate, costTemplateProblem, templateTransactions, type CostTemplateInput } from '@/core/cost-templates';
 import { newId } from '@/core/ids';
+import { atDate, formatLocalDate } from '@/core/local-date';
 import { buildIou, iouProblem, paidMinor, recordPayment, removePayment, type IouInput } from '@/core/ious';
 import { removeAccount } from '@/core/new-account';
 import { withBudget, withoutBudget } from '@/core/new-budget';
@@ -13,7 +14,7 @@ import { pageTransactions, type TransactionPage, type TransactionQuery } from '@
 import type { AccountRow, BudgetCategoryRow, BudgetRow, CategoryRow, CostTemplateItem, Direction, TransactionRow } from '@/core/types';
 import { DEFAULT_CATEGORIES } from '@/lib/categories';
 import { emptyFinanceData, type FinanceData } from '@/lib/finance-data';
-import { fromStored, loadData, readStored, saveChanges, toStored, type StoredData } from '@/local/store';
+import { fromStored, loadData, readStored, rebaseData, saveChanges, toStored, type StoredData } from '@/local/store';
 
 export interface TransactionInput {
   id?: string;
@@ -26,6 +27,8 @@ export interface TransactionInput {
   notes: string | null;
   /** Set when the amount is now in a different currency from the stored one, like an LKR figure for a USD charge. */
   currency?: string;
+  /** The day it happened, `YYYY-MM-DD`. Without it a new transaction is now and an edited one keeps its day. */
+  date?: string;
 }
 
 interface FinanceState extends FinanceData {
@@ -59,8 +62,10 @@ interface FinanceState extends FinanceData {
   /** Adds a subscription or instalment plan, or replaces the one with this id. Does nothing if the details are invalid. */
   saveBill: (input: BillInput, id?: string) => void;
   deleteBill: (id: string) => void;
-  /** Marks a bill's next payment paid, and optionally adds it to Activity as an expense. */
-  payBill: (id: string, payment: { accountId: string | null; addToActivity: boolean }) => void;
+  /** Marks a bill's next payment paid, and optionally adds it to Activity as an expense. Returns that expense's id, or null without one. */
+  payBill: (id: string, payment: { accountId: string | null; addToActivity: boolean }) => string | null;
+  /** Takes back a bill's last payment, along with the expense it added, if any. */
+  undoBillPayment: (id: string, transactionId: string | null) => void;
   /** Stops a bill (cancelled), or starts it again. */
   setBillEnded: (id: string, ended: boolean) => void;
   /** Adds a cost template, or replaces the one with this id. Does nothing if the details are invalid. */
@@ -69,6 +74,8 @@ interface FinanceState extends FinanceData {
   deleteCostTemplate: (id: string) => void;
   /** Adds the given expenses of a cost template to Activity, in one go. */
   logCostTemplate: (items: CostTemplateItem[], payment: { currency: string; accountId: string | null }) => string[];
+  /** Swaps in a restored copy of the data, worked out from the data as it is at that moment. */
+  restoreData: (restore: (current: FinanceData) => FinanceData) => void;
   /** Re-reads everything from IndexedDB, after the sync has changed it underneath the screens. */
   reloadFromStorage: () => Promise<void>;
   /**
@@ -93,6 +100,10 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   // The last copy written to IndexedDB, to work out what a change touched. Saves run one after another so they can't overlap.
   const persisted = useRef<StoredData | null>(null);
   const saving = useRef<Promise<void>>(Promise.resolve());
+  // Counts reloads from storage. `data` belongs to the reload in `epoch`; a save only runs when that matches the copy in
+  // `persisted`, so data from before a reload is never compared with storage from after it (new rows would look deleted).
+  const [epoch, setEpoch] = useState(0);
+  const persistedEpoch = useRef(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -114,10 +125,11 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!data) return;
     saving.current = saving.current.then(async () => {
-      if (!persisted.current) return;
+      // From before a reload: these edits are already carried into the reloaded data, whose own save follows.
+      if (!persisted.current || persistedEpoch.current !== epoch) return;
       try { persisted.current = await saveChanges(persisted.current, data); } catch { /* keep running from memory */ }
     });
-  }, [data]);
+  }, [data, epoch]);
 
   const saveTransaction = useCallback((input: TransactionInput) => {
     setData(current => {
@@ -125,12 +137,14 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       const stamp = new Date().toISOString();
       const existing = input.id ? current.transactions.find(t => t.id === input.id) : undefined;
       const accountBank = current.accounts.find(a => a.id === input.accountId)?.bank_name ?? null;
+      const wasAt = existing?.occurred_at ?? stamp;
+      const moved = input.date && input.date !== formatLocalDate(new Date(wasAt));
       const row: TransactionRow = {
         id: existing?.id ?? newId(),
         account_id: input.accountId, amount_minor: input.amountMinor, currency: input.currency ?? existing?.currency ?? 'LKR', direction: input.direction,
         merchant: input.merchant, description: existing?.description ?? null,
         category_id: input.transferAccountId ? null : input.categoryId,
-        occurred_at: existing?.occurred_at ?? stamp, created_at: existing?.created_at ?? stamp, updated_at: stamp,
+        occurred_at: moved ? atDate(input.date!, new Date(wasAt)).toISOString() : wasAt, created_at: existing?.created_at ?? stamp, updated_at: stamp,
         source: existing?.source ?? 'manual', fingerprint: existing?.fingerprint ?? null, external_reference: existing?.external_reference ?? null,
         review_status: 'confirmed', notes: input.notes, tags_json: existing?.tags_json ?? '[]', linked_transfer_id: null,
         transfer_account_id: input.direction === 'transfer' ? input.transferAccountId : null, recurring_id: null, bank_name: existing?.bank_name ?? accountBank,
@@ -238,6 +252,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const payBill = useCallback((id: string, payment: { accountId: string | null; addToActivity: boolean }) => {
+    const transactionId = payment.addToActivity ? newId() : null;
     setData(current => {
       const bill = current?.bills.find(b => b.id === id);
       if (!current || !bill) return current;
@@ -245,9 +260,18 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       try {
         const paid = markPaid(bill, now);
         const bankName = current.accounts.find(a => a.id === payment.accountId)?.bank_name ?? null;
-        const transactions = payment.addToActivity ? [paymentTransaction(bill, { id: newId(), accountId: payment.accountId, at: now, bankName }), ...current.transactions] : current.transactions;
+        const transactions = transactionId ? [paymentTransaction(bill, { id: transactionId, accountId: payment.accountId, at: now, bankName }), ...current.transactions] : current.transactions;
         return { ...current, bills: current.bills.map(b => (b.id === id ? paid : b)), transactions };
       } catch { return current; }
+    });
+    return transactionId;
+  }, []);
+
+  const undoBillPayment = useCallback((id: string, transactionId: string | null) => {
+    setData(current => current && {
+      ...current,
+      bills: current.bills.map(b => (b.id === id ? unmarkPaid(b, new Date().toISOString()) : b)),
+      transactions: transactionId ? current.transactions.filter(t => t.id !== transactionId) : current.transactions,
     });
   }, []);
 
@@ -282,18 +306,35 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     return ids;
   }, []);
 
-  const reloadFromStorage = useCallback(async () => {
-    // Let any save in flight finish first, so the read includes the user's latest edit.
-    await saving.current;
-    const stored = await readStored();
-    persisted.current = stored;
-    setData(fromStored(stored));
+  const restoreData = useCallback((restore: (current: FinanceData) => FinanceData) => {
+    setData(current => current && restore(current));
+  }, []);
+
+  const reloadFromStorage = useCallback(() => {
+    // Takes its turn after any save in flight, and later saves wait for it.
+    const reload = saving.current.then(async () => {
+      const base = persisted.current;
+      const stored = await readStored();
+      persisted.current = stored;
+      persistedEpoch.current += 1;
+      setEpoch(persistedEpoch.current);
+      // Anything edited while storage was being read is put on top of the fresh copy instead of being overwritten.
+      setData(current => (current && base ? rebaseData(base, current, stored) : fromStored(stored)));
+    });
+    saving.current = reload.catch(() => undefined);
+    return reload;
   }, []);
 
   const storedTransactions = data?.transactions;
+  const storedAccounts = data?.accounts;
   const loadTransactions = useCallback(
-    async (query: TransactionQuery) => pageTransactions(storedTransactions ?? [], query),
-    [storedTransactions],
+    async (query: TransactionQuery) => {
+      const names = new Map([...DEFAULT_CATEGORIES, ...(storedAccounts ?? [])].map(row => [row.id, row.name]));
+      const banks = new Map((storedAccounts ?? []).map(a => [a.id, a.bank_name ?? '']));
+      const name = (id: string | null) => (id ? `${names.get(id) ?? ''}\n${banks.get(id) ?? ''}` : '');
+      return pageTransactions(storedTransactions ?? [], query, t => [t.category_id, t.account_id, t.transfer_account_id].map(name).join('\n'));
+    },
+    [storedTransactions, storedAccounts],
   );
 
   const value = useMemo<FinanceState | null>(() => data && month && {
@@ -301,8 +342,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     transactions: [...data.transactions].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)),
     costTemplates: [...data.costTemplates].sort((a, b) => a.name.localeCompare(b.name)),
     categories: DEFAULT_CATEGORIES, month, setMonth, saveTransaction, deleteTransaction, confirmTransaction: confirm, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget,
-    saveIou, deleteIou, payIou, undoIouPayment, saveBill, deleteBill, payBill, setBillEnded, saveCostTemplate, deleteCostTemplate, logCostTemplate, reloadFromStorage, loadTransactions,
-  }, [data, month, saveTransaction, deleteTransaction, confirm, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget, saveIou, deleteIou, payIou, undoIouPayment, saveBill, deleteBill, payBill, setBillEnded, saveCostTemplate, deleteCostTemplate, logCostTemplate, reloadFromStorage, loadTransactions]);
+    saveIou, deleteIou, payIou, undoIouPayment, saveBill, deleteBill, payBill, undoBillPayment, setBillEnded, saveCostTemplate, deleteCostTemplate, logCostTemplate, restoreData, reloadFromStorage, loadTransactions,
+  }, [data, month, saveTransaction, deleteTransaction, confirm, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget, saveIou, deleteIou, payIou, undoIouPayment, saveBill, deleteBill, payBill, undoBillPayment, setBillEnded, saveCostTemplate, deleteCostTemplate, logCostTemplate, restoreData, reloadFromStorage, loadTransactions]);
 
   // The refs are only read inside callbacks and effects, never during render; the rule can't see that through `value`.
   // eslint-disable-next-line react-hooks/refs

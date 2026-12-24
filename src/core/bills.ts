@@ -70,6 +70,11 @@ export function markPaid(bill: BillRow, now: string): BillRow {
   return { ...bill, paid_count: bill.paid_count + 1, updated_at: now };
 }
 
+/** Takes the last payment back, for one marked paid by mistake. */
+export function unmarkPaid(bill: BillRow, now: string): BillRow {
+  return { ...bill, paid_count: Math.max(0, bill.paid_count - 1), updated_at: now };
+}
+
 /** The expense a payment adds to Activity. It points back at the bill, so the payments can be listed later. */
 export function paymentTransaction(bill: BillRow, input: { id: string; accountId: string | null; at: string; bankName?: string | null }): TransactionRow {
   return newTransactionRow({

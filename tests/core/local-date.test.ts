@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { addDays, addMonths, daysBetween, formatLocalDate, isLocalDate, parseLocalDate } from '../../src/core/local-date';
+import { addDays, addMonths, atDate, daysBetween, formatLocalDate, isLocalDate, parseLocalDate } from '../../src/core/local-date';
 
 describe('local dates', () => {
   it('recognises real calendar dates only', () => {
@@ -27,5 +27,12 @@ describe('local dates', () => {
     assert.equal(daysBetween('2026-12-11', '2026-12-14'), 3);
     assert.equal(daysBetween('2026-12-11', '2026-12-09'), -2);
     assert.equal(daysBetween('2026-03-28', '2026-03-30'), 2);
+  });
+});
+
+describe('atDate', () => {
+  it('moves a time to another day and keeps the clock time', () => {
+    const moved = atDate('2026-12-20', new Date(2026, 11, 25, 18, 45, 30));
+    assert.deepEqual([moved.getMonth(), moved.getDate(), moved.getHours(), moved.getMinutes()], [11, 20, 18, 45]);
   });
 });

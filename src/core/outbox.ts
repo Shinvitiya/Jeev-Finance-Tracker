@@ -60,3 +60,20 @@ export function outboxEntries<T>(table: SyncTable, diff: RowDiff<T>, keyOf: (row
   const deletes = diff.deletes.map((rowKey): OutboxEntry => ({ key: outboxKey(table, rowKey), table, rowKey, op: 'delete', queuedAt }));
   return [...upserts, ...deletes];
 }
+
+/**
+ * Puts the edits made on screen on top of a newer copy of a table. `base` is the copy the screen started from, `mine` is that
+ * copy with the edits, and `theirs` is what storage holds now. Rows the person didn't touch come from `theirs`, so rows a sync
+ * has just added or removed are kept that way.
+ */
+export function rebaseRows<T>(base: readonly T[], mine: readonly T[], theirs: readonly T[], keyOf: (row: T) => string): T[] {
+  const { upserts, deletes } = diffRows(base, mine, keyOf);
+  if (!upserts.length && !deletes.length) return [...theirs];
+  const edited = new Map(upserts.map(row => [keyOf(row), row]));
+  const gone = new Set(deletes);
+  const known = new Set(theirs.map(keyOf));
+  return [
+    ...upserts.filter(row => !known.has(keyOf(row))),
+    ...theirs.filter(row => !gone.has(keyOf(row))).map(row => edited.get(keyOf(row)) ?? row),
+  ];
+}

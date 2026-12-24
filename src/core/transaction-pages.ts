@@ -1,3 +1,4 @@
+import { formatMoneyInput } from './money';
 import type { Direction, TransactionRow } from './types';
 
 /**
@@ -14,7 +15,7 @@ export type TransactionFilter = 'all' | 'review' | Direction;
 
 export interface TransactionQuery {
   filter: TransactionFilter;
-  /** Case-insensitive text matched against merchant and notes. */
+  /** Case-insensitive text matched against merchant, notes, amount, and whatever else the caller looks up (see `SearchText`). */
   search: string;
   /** Opaque cursor from the previous page, or null for the first page. */
   cursor: string | null;
@@ -47,19 +48,29 @@ export function compareNewestFirst(a: Pick<TransactionRow, 'occurred_at' | 'id'>
   return a.id < b.id ? 1 : -1;
 }
 
-export function matchesQuery(t: TransactionRow, query: Pick<TransactionQuery, 'filter' | 'search'>): boolean {
+/** More text to find a transaction by, such as the names of its category and account, which the row holds only as ids. */
+export type SearchText = (t: TransactionRow) => string;
+
+/** Whether the search is an amount as shown on screen ("8,665.80", "8665") that this transaction's amount starts with. */
+function matchesAmount(t: TransactionRow, text: string): boolean {
+  const digits = text.replace(/,/g, '');
+  return /^\d+(\.\d*)?$/.test(digits) && formatMoneyInput(t.amount_minor).startsWith(digits);
+}
+
+export function matchesQuery(t: TransactionRow, query: Pick<TransactionQuery, 'filter' | 'search'>, extra?: SearchText): boolean {
   const passesFilter = query.filter === 'all'
     || (query.filter === 'review' ? t.review_status === 'needs_review' : t.direction === query.filter);
   const text = query.search.trim().toLowerCase();
-  return passesFilter && (!text || t.merchant.toLowerCase().includes(text) || (t.notes ?? '').toLowerCase().includes(text));
+  return passesFilter && (!text || t.merchant.toLowerCase().includes(text) || (t.notes ?? '').toLowerCase().includes(text)
+    || matchesAmount(t, text) || (extra?.(t).toLowerCase().includes(text) ?? false));
 }
 
 /** In-memory version of the paged query, used until the database is connected and by tests. */
-export function pageTransactions(transactions: readonly TransactionRow[], query: TransactionQuery): TransactionPage {
+export function pageTransactions(transactions: readonly TransactionRow[], query: TransactionQuery, extra?: SearchText): TransactionPage {
   const after = decodeCursor(query.cursor);
   const limit = Math.max(1, Math.floor(query.limit));
   const rows = transactions
-    .filter(t => matchesQuery(t, query))
+    .filter(t => matchesQuery(t, query, extra))
     .filter(t => !after || compareNewestFirst(t, { occurred_at: after.occurredAt, id: after.id }) > 0)
     .sort(compareNewestFirst);
   const items = rows.slice(0, limit);

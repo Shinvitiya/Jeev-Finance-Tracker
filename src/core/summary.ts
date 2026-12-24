@@ -1,6 +1,9 @@
 import { budgetPeriod, monthBounds } from './dates';
 import type { BudgetProgress, BudgetRow, CategoryRow, MonthSummary, TransactionRow, YearFlowPoint } from './types';
 
+/** The category shown as "Misc". Spending with no category at all is counted under it, so the two aren't listed apart. */
+export const MISC_CATEGORY_ID = 'system.uncategorized';
+
 /** Spending effect of a transaction: expenses add, refunds subtract, everything else is ignored. */
 function spendMinor(t: TransactionRow): number {
   if (t.direction === 'expense') return t.amount_minor;
@@ -29,7 +32,10 @@ export function monthSummary(transactions: TransactionRow[], categories: Categor
   const daily = new Map<string, { incomeMinor: number; expenseMinor: number }>();
   for (const t of confirmed) {
     const spend = spendMinor(t);
-    if (t.direction === 'expense' || t.direction === 'refund') byCategoryMap.set(t.category_id, (byCategoryMap.get(t.category_id) ?? 0) + spend);
+    if (t.direction === 'expense' || t.direction === 'refund') {
+      const id = t.category_id ?? (categoryById.has(MISC_CATEGORY_ID) ? MISC_CATEGORY_ID : null);
+      byCategoryMap.set(id, (byCategoryMap.get(id) ?? 0) + spend);
+    }
     if (t.direction === 'income' || spend !== 0) {
       const day = localDate(t.occurred_at);
       const entry = daily.get(day) ?? { incomeMinor: 0, expenseMinor: 0 };
@@ -71,6 +77,16 @@ export function budgetProgress(budget: BudgetRow, categoryIds: string[], transac
     remainingMinor: budget.limit_minor - spentMinor,
     fraction: budget.limit_minor === 0 ? (spentMinor > 0 ? 1 : 0) : spentMinor / budget.limit_minor,
   };
+}
+
+/** How far through a period today is, counting today as used: day 3 of 7 is 3/7. */
+export function periodPace(start: string, end: string, today: Date): { day: number; days: number; fraction: number } {
+  // Both ends are local midnights; going through calendar days keeps a clock change from adding or losing one.
+  const dayNumber = (d: Date) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000);
+  const first = dayNumber(new Date(start));
+  const days = Math.max(1, dayNumber(new Date(end)) - first);
+  const day = Math.min(days, Math.max(0, dayNumber(today) - first + 1));
+  return { day, days, fraction: day / days };
 }
 
 export function yearFlow(transactions: TransactionRow[], year: number, currency = 'LKR'): YearFlowPoint[] {
