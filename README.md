@@ -80,6 +80,7 @@ You run your own copy: your own database, your own sign-ins, your own address. *
 **Your data**
 
 - **Works offline.** Changes are saved on the phone first and synced when there is a connection.
+- **Moves like an app.** Pages slide in and back, forms rise and can be swiped away, tabs remember where you were, and it opens from the phone without waiting for the network.
 - **Face ID lock.** Ask for Face ID when you open the app, right away or after a few minutes out of sight. It is off until you turn it on in Settings. It hides the screen and does not encrypt the data on the phone.
 - **Profile picture.** The circle at the top left opens Settings. It shows your initial until you add a picture, which stays on that device only.
 - **Backup and export.** Save everything as an Excel file, or your transactions as a CSV. Restoring a backup only adds what is missing.

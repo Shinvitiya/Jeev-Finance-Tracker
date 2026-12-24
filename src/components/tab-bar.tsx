@@ -3,6 +3,7 @@
 import { ChartColumn, ChartPie, House, ReceiptText, type LucideIcon } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { isSheet } from '@/core/page-motion';
 import { BAR_SLOTS, slotOfTab, tabAtSlot, tabIndexOf, TABS_BEFORE_ADD } from '@/core/tabs';
 import { AddButton } from './add-button';
 import { selectionTick, switchControlTap, usesNativeSwitch } from './haptics';
@@ -21,13 +22,11 @@ const TABS: { href: string; label: string; icon: LucideIcon }[] = [
 export function TabBar() {
   const pathname = usePathname();
   // Full-screen forms get the whole viewport; they have their own close button.
-  if (pathname.startsWith('/transaction') || pathname.startsWith('/budgets/')) return null;
-  // The same for the owed, recurring and template forms (the lists themselves keep the bar).
-  if (/^\/(owed|to-pay|recurring|templates)\/./.test(pathname)) return null;
+  if (isSheet(pathname)) return null;
   // The sign-in screen is shown to people who aren't in the app yet.
   if (pathname === '/sign-in') return null;
   return (
-    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-20 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.5rem))]">
+    <nav data-tab-bar className="pointer-events-none fixed inset-x-0 bottom-0 z-20 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.5rem))]">
       <div className="mx-auto max-w-md px-4">
         {/* The add button lies over the glass and not inside it: glass would trap the button's full-screen dial. */}
         <div className="relative">

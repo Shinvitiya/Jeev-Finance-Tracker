@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import { sheetShouldClose } from '@/core/sheet';
-import { visibleMain } from './page-main';
+import { claimPull, visibleMain } from './page-main';
+import { endPageMotion } from './page-motion';
 
 const SPRING_MS = 320;
 const EASING = 'cubic-bezier(.2,.8,.2,1)';
@@ -25,6 +26,7 @@ export function useSwipeDownDismiss(enabled: boolean, dismiss: () => void) {
 
   useEffect(() => {
     if (!enabled) return;
+    const letGo = claimPull();
     let drag: { main: HTMLElement; startX: number; startY: number; y: number; time: number; velocity: number; active: boolean | null } | null = null;
 
     const onStart = (event: TouchEvent) => {
@@ -32,7 +34,6 @@ export function useSwipeDownDismiss(enabled: boolean, dismiss: () => void) {
       if (event.touches.length !== 1 || window.scrollY > 0) return;
       const main = visibleMain();
       if (!main) return;
-      main.getAnimations().forEach(animation => animation.cancel());
       const touch = event.touches[0];
       drag = { main, startX: touch.clientX, startY: touch.clientY, y: touch.clientY, time: event.timeStamp, velocity: 0, active: null };
     };
@@ -50,6 +51,8 @@ export function useSwipeDownDismiss(enabled: boolean, dismiss: () => void) {
           drag = null;
           return;
         }
+        endPageMotion();
+        drag.main.getAnimations().forEach(animation => animation.cancel());
       }
       if (event.cancelable) event.preventDefault();
       const elapsed = event.timeStamp - drag.time;
@@ -79,6 +82,7 @@ export function useSwipeDownDismiss(enabled: boolean, dismiss: () => void) {
     document.addEventListener('touchend', onEnd, { passive: true });
     document.addEventListener('touchcancel', onEnd, { passive: true });
     return () => {
+      letGo();
       document.removeEventListener('touchstart', onStart);
       document.removeEventListener('touchmove', onMove);
       document.removeEventListener('touchend', onEnd);

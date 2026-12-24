@@ -1,6 +1,6 @@
 // Jeev service worker: makes the installed app open and work offline.
 // Bump VERSION to drop old caches when the caching rules change.
-const VERSION = 'v7';
+const VERSION = 'v8';
 const PAGES = `jeev-pages-${VERSION}`;
 const ASSETS = `jeev-assets-${VERSION}`;
 const LOGOS = `jeev-logos-${VERSION}`;
@@ -17,27 +17,44 @@ const BANK_IMAGES = [
 ];
 
 /**
- * Caches a page plus every build file its HTML references (scripts, styles, fonts). Without this, the first visit's
- * files are fetched before the worker takes control and never get cached, so the app would open unstyled offline.
+ * Saves one file. Not `cache.add`: that leaves the body of a "not found" answer unread, which keeps its connection busy. The bank
+ * artwork is optional, so without it those answers used up every connection and the install never finished.
  */
-async function precachePage(url, pages, assets) {
-  const response = await fetch(new Request(url, { cache: 'reload' }));
-  if (!response.ok) return;
-  await pages.put(url, response.clone());
-  const html = await response.text();
-  const files = new Set([...html.matchAll(/\/_next\/static\/[^"'\s)\\]+/g)].map(match => match[0]));
-  await Promise.allSettled([...files].map(file => assets.add(file)));
+async function saveFile(cache, url) {
+  const response = await fetch(url);
+  if (response.ok) await cache.put(url, response);
+  else await response.body?.cancel();
+}
+
+const filesIn = html => new Set(html.match(/\/_next\/static\/[^"'\s)\\]+/g));
+
+/**
+ * Saves every page plus the build files their HTML references (scripts, styles, fonts). Without those, the first visit's files are
+ * fetched before the worker takes control and never get cached, so the app would open unstyled offline. The pages share most of
+ * their files, so each is fetched once.
+ */
+async function saveShell() {
+  const [pages, assets] = await Promise.all([caches.open(PAGES), caches.open(ASSETS)]);
+  const files = new Set();
+  // allSettled: one page or file failing to save shouldn't stop the rest.
+  await Promise.allSettled(APP_SHELL.map(async url => {
+    const response = await fetch(new Request(url, { cache: 'reload' }));
+    // Signed out, every page leads to signing in, which must not be saved as the page itself.
+    if (!response.ok || response.redirected) return void response.body?.cancel();
+    const html = await response.text();
+    for (const file of filesIn(html)) files.add(file);
+    await pages.put(url, new Response(html, { headers: response.headers }));
+  }));
+  await Promise.allSettled([...files].map(async file => { if (!(await assets.match(file))) await saveFile(assets, file); }));
 }
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    Promise.all([caches.open(PAGES), caches.open(ASSETS)])
-      // allSettled: one page failing to precache shouldn't block installing the rest.
-      .then(([pages, assets]) => Promise.allSettled([
-        ...APP_SHELL.map(url => precachePage(url, pages, assets)),
-        ...BANK_IMAGES.map(url => assets.add(url)),
-        pages.add('/icon.svg'), // shown on the lock screen
-      ]))
+    Promise.allSettled([
+      saveShell(),
+      caches.open(ASSETS).then(assets => Promise.allSettled(BANK_IMAGES.map(url => saveFile(assets, url)))),
+      caches.open(PAGES).then(pages => saveFile(pages, '/icon.svg')), // shown on the lock screen
+    ])
       .then(() => self.skipWaiting()),
   );
 });
@@ -50,6 +67,29 @@ self.addEventListener('activate', event => {
       .then(() => self.clients.claim()),
   );
 });
+
+const buildFiles = html => [...filesIn(html)].sort().join();
+
+/**
+ * Checks a page that was just opened from its saved copy. When a new version of the app is out, the whole set is saved again so that
+ * the next launch has all of it. When the session has ended, the saved pages go, so the next launch asks the server.
+ */
+async function refreshShell(url, saved) {
+  const response = await fetch(new Request(url, { cache: 'no-cache' })).catch(() => null);
+  if (!response) return;
+  const pages = await caches.open(PAGES);
+  if (response.redirected) { void response.body?.cancel(); await Promise.all(APP_SHELL.map(path => pages.delete(path))); return; }
+  if (!response.ok || buildFiles(await response.text()) === buildFiles(await saved.text())) return;
+  await saveShell();
+}
+
+/** Opens at once from the phone, as an app does, instead of waiting for the network to answer first. */
+async function openPage(event, path) {
+  const saved = APP_SHELL.includes(path) ? await (await caches.open(PAGES)).match(path) : undefined;
+  if (!saved) return networkFirst(event.request, PAGES, '/');
+  event.waitUntil(refreshShell(path, saved.clone()));
+  return saved;
+}
 
 /** Network first so pages stay current; the cached copy is the offline fallback. */
 async function networkFirst(request, cacheName, fallbackUrl) {
@@ -103,7 +143,7 @@ self.addEventListener('fetch', event => {
   if (url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(networkFirst(request, PAGES, '/'));
+    event.respondWith(openPage(event, url.pathname));
     return;
   }
   if (url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/icons/') || url.pathname.startsWith('/banks/')) {

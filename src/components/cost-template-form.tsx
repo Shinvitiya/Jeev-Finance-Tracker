@@ -2,8 +2,8 @@
 
 import { ChevronDown, Pencil, Plus, X } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
-import { use, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import { costTemplateProblem, itemsTotal, parseItems, type CostTemplateInput } from '@/core/cost-templates';
 import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
 import type { CostTemplateRow } from '@/core/types';
@@ -16,14 +16,16 @@ import { CostTemplateLog } from './cost-template-log';
 import { useFinance } from './finance-provider';
 import { AccountChips, inputClass, Label, SheetHeader } from './form-parts';
 import { useSwipeToClose } from './swipe-to-close';
+import { useGoBack } from './tab-history';
 import { Screen } from './ui';
+import { usePageId } from './use-page-id';
 
 interface Line { key: number; merchant: string; amount: string; categoryId: string | null; note: string }
 const fieldClass = 'w-full min-w-0 rounded-lg bg-surface-alt px-2.5 py-2 text-sm text-ink outline-none placeholder:text-subtle focus:ring-1 focus:ring-ink/30';
 
 /** Makes a template or edits one. `onSaved` runs after saving; closing or deleting always leaves the sheet. */
 export function CostTemplateForm({ existing, onSaved }: { existing?: CostTemplateRow; onSaved?: () => void }) {
-  const router = useRouter();
+  const goBack = useGoBack();
   const { accounts, categories, transactions, saveCostTemplate, deleteCostTemplate } = useFinance();
   const { confirm, dialog } = useConfirm();
   const [name, setName] = useState(existing?.name ?? '');
@@ -36,7 +38,7 @@ export function CostTemplateForm({ existing, onSaved }: { existing?: CostTemplat
   const [picking, setPicking] = useState<number | null>(null);
   const expenseCategories = categories.filter(c => c.type === 'expense' && !c.is_archived);
 
-  useSwipeToClose(() => router.back());
+  useSwipeToClose(goBack);
 
   const change = (key: number, next: Partial<Line>) => setLines(current => current.map(line => (line.key === key ? { ...line, ...next } : line)));
   const addLine = () => setLines(current => [...current, { key: Math.max(-1, ...current.map(l => l.key)) + 1, merchant: '', amount: '', categoryId: null, note: '' }]);
@@ -59,21 +61,21 @@ export function CostTemplateForm({ existing, onSaved }: { existing?: CostTemplat
     const problem = costTemplateProblem(input);
     if (problem) return setError(problem);
     saveCostTemplate(input, existing?.id);
-    if (onSaved) onSaved(); else router.back();
+    if (onSaved) onSaved(); else goBack();
   }
 
   function remove() {
     if (!existing) return;
     confirm({
       title: `Delete ${existing.name}?`, body: 'What you already logged with it stays in Activity.', confirmLabel: 'Delete', destructive: true,
-      onConfirm: () => { deleteCostTemplate(existing.id); router.back(); },
+      onConfirm: () => goBack(() => deleteCostTemplate(existing.id)),
     });
   }
 
   return (
     <Screen>
       {dialog}
-      <SheetHeader title={existing ? 'Edit template' : 'New template'} onClose={() => router.back()} />
+      <SheetHeader title={existing ? 'Edit template' : 'New template'} onClose={goBack} />
       <form onSubmit={save} onChange={() => setError(null)} noValidate>
         <Label htmlFor="template-name">Name</Label>
         <input id="template-name" value={name} onChange={e => setName(e.target.value)} placeholder="Trip to gym" autoFocus={!existing} className={inputClass} />
@@ -126,14 +128,14 @@ export function CostTemplateForm({ existing, onSaved }: { existing?: CostTemplat
 }
 
 function OpenTemplate({ template, onEdit }: { template: CostTemplateRow; onEdit: () => void }) {
-  const router = useRouter();
-  useSwipeToClose(() => router.back());
+  const goBack = useGoBack();
+  useSwipeToClose(goBack);
   return (
     <Screen>
-      <SheetHeader title={template.name} onClose={() => router.back()} action={
+      <SheetHeader title={template.name} onClose={goBack} action={
         <button type="button" onClick={onEdit} aria-label="Edit template" className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-alt px-3 text-sm font-medium text-ink hover:bg-line"><Pencil size={13} />Edit</button>
       } />
-      <CostTemplateLog template={template} onLogged={() => router.back()} />
+      <CostTemplateLog template={template} onLogged={goBack} />
     </Screen>
   );
 }
@@ -142,8 +144,8 @@ function OpenTemplate({ template, onEdit }: { template: CostTemplateRow; onEdit:
 export const editTemplateHref = (id: string) => `/templates/${id}?edit=1`;
 
 /** A template opened from the list: ready to log, with editing one tap away. A link can also open it for editing (`?edit=1`). */
-export function CostTemplateSheet({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export function CostTemplateSheet() {
+  const id = usePageId();
   const { costTemplates } = useFinance();
   // Opened just to edit it, saving goes back to where the link was.
   const editOnly = useSearchParams().get('edit') === '1';

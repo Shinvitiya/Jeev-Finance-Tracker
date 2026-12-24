@@ -1,7 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { use, useState } from 'react';
+import { useState } from 'react';
 import { BILL_UNITS, billProblem, billStatus, dueDateOf, dueLabel, formatDay, monthlyMinor, nextDueDate, remainingMinor, scheduleLabel, type BillInput } from '@/core/bills';
 import { todayLocal } from '@/core/local-date';
 import { suggestVendors } from '@/core/vendors';
@@ -15,8 +14,9 @@ import { DateField } from './date-picker';
 import { useFinance } from './finance-provider';
 import { AccountChips, Chip, inputClass, Label, SheetHeader, SwitchRow } from './form-parts';
 import { useSwipeToClose } from './swipe-to-close';
-import { TabLink } from './tab-history';
+import { TabLink, useGoBack } from './tab-history';
 import { Card, Money, Screen } from './ui';
+import { usePageId } from './use-page-id';
 
 /** Where a bill stands, and the button that records its next payment. */
 function Status({ bill }: { bill: BillRow }) {
@@ -95,7 +95,7 @@ function Status({ bill }: { bill: BillRow }) {
 }
 
 export function BillForm({ existing }: { existing?: BillRow }) {
-  const router = useRouter();
+  const goBack = useGoBack();
   const { accounts, categories, transactions, saveBill, deleteBill } = useFinance();
   const { confirm, dialog } = useConfirm();
   const [name, setName] = useState(existing?.name ?? '');
@@ -111,7 +111,7 @@ export function BillForm({ existing }: { existing?: BillRow }) {
   const [error, setError] = useState<string | null>(null);
   const expenseCategories = categories.filter(c => c.type === 'expense' && !c.is_archived);
 
-  useSwipeToClose(() => router.back());
+  useSwipeToClose(goBack);
 
   const vendors = suggestVendors(transactions, name);
   function pickVendor(vendor: (typeof vendors)[number]) {
@@ -137,7 +137,7 @@ export function BillForm({ existing }: { existing?: BillRow }) {
     const problem = billProblem(input, existing?.paid_count ?? 0);
     if (problem) return setError(problem);
     saveBill(input, existing?.id);
-    router.back();
+    goBack();
   }
 
   function remove() {
@@ -145,14 +145,14 @@ export function BillForm({ existing }: { existing?: BillRow }) {
     confirm({
       title: `Delete ${existing.name}?`, body: 'This removes it from Recurring. Payments already in Activity stay there.',
       confirmLabel: 'Delete', destructive: true,
-      onConfirm: () => { deleteBill(existing.id); router.back(); },
+      onConfirm: () => goBack(() => deleteBill(existing.id)),
     });
   }
 
   return (
     <Screen>
       {dialog}
-      <SheetHeader title={existing ? existing.name : 'New recurring payment'} onClose={() => router.back()} />
+      <SheetHeader title={existing ? existing.name : 'New recurring payment'} onClose={goBack} />
       {existing ? <Status bill={existing} /> : null}
 
       <form onSubmit={save} noValidate>
@@ -225,8 +225,8 @@ export function BillForm({ existing }: { existing?: BillRow }) {
   );
 }
 
-export function EditBill({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export function EditBill() {
+  const id = usePageId();
   const { bills } = useFinance();
   const existing = bills.find(b => b.id === id);
   if (!existing) {

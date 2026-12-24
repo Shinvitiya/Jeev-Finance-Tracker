@@ -2,8 +2,7 @@
 
 import { Pencil, X } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { use, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatLocalDate, todayLocal } from '@/core/local-date';
 import { isArrival } from '@/core/ious';
 import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
@@ -18,12 +17,13 @@ import { useFinance } from './finance-provider';
 import { Chip, inputClass, Label } from './form-parts';
 import { MerchantLogo } from './logos';
 import { useSwipeToClose } from './swipe-to-close';
-import { TabLink } from './tab-history';
+import { TabLink, useGoBack } from './tab-history';
 import { TemplateLine, TemplatePicker } from './template-picker';
 import { startTaken, waitingStart } from './transaction-start';
 import { TripPicker } from './trip-picker';
 import { useConfirm } from './confirm-dialog';
 import { Screen } from './ui';
+import { usePageId } from './use-page-id';
 
 type Mode = Direction | 'card_payment';
 const MODES: { value: Mode; label: string }[] = [
@@ -36,7 +36,7 @@ const NAME_LABEL: Record<Direction, [label: string, placeholder: string]> = {
 };
 
 export function TransactionForm({ existing }: { existing?: TransactionRow }) {
-  const router = useRouter();
+  const goBack = useGoBack();
   const [start] = useState(() => (existing ? null : waitingStart()));
   useEffect(startTaken, []);
   const { accounts, categories, transactions, costTemplates, saveTransaction, deleteTransaction } = useFinance();
@@ -85,7 +85,7 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
   }
 
   // A sheet over the page it was opened from: swipe down to close it, as with the X.
-  useSwipeToClose(() => router.back());
+  useSwipeToClose(goBack);
 
   const chooseAccount = (id: string | null) => { setAccountId(id); setOwn({ ...own, account: true }); };
   const chooseCategory = (id: string | null) => { setCategoryId(id); setOwn({ ...own, category: true }); };
@@ -102,14 +102,14 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
       accountId: into ? null : accountId, transferAccountId: into ? accountId : mode === 'card_payment' ? cardId : null, currency: foreign ? 'LKR' : undefined,
       categoryId: mode === 'card_payment' ? null : categoryId, notes: notes.trim() || null, date: date === originalDate ? undefined : date, trip: hasTrip ? trip : null,
     });
-    router.back();
+    goBack();
   }
 
   function remove() {
     if (!existing) return;
     confirm({
       title: 'Delete this transaction?', body: 'This cannot be undone.', confirmLabel: 'Delete', destructive: true,
-      onConfirm: () => { deleteTransaction(existing.id); router.back(); },
+      onConfirm: () => goBack(() => deleteTransaction(existing.id)),
     });
   }
 
@@ -120,7 +120,7 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
       <div aria-hidden className="mx-auto -mt-1 mb-2 h-[5px] w-9 rounded-full bg-subtle/50" />
       <header className="mb-5 flex h-11 items-center justify-between">
         <h1 className="text-base font-medium">{existing ? 'Edit transaction' : picking ? 'Choose a template' : 'New transaction'}</h1>
-        <button type="button" onClick={() => router.back()} aria-label="Close" className="flex size-9 items-center justify-center rounded-full bg-surface-alt hover:bg-line"><X size={18} /></button>
+        <button type="button" onClick={goBack} aria-label="Close" className="flex size-9 items-center justify-center rounded-full bg-surface-alt hover:bg-line"><X size={18} /></button>
       </header>
       {existing?.review_status === 'needs_review' ? <p className="mb-5 flex gap-2.5 rounded-xl border border-line bg-surface p-3 text-sm text-muted"><span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-accent" aria-hidden /><span><span className="text-ink">Needs review.</span> Check the details and pick a category, then save to confirm it.</span></p> : null}
       {existing || start || picking ? null : <TemplateLine picked={template} onOpen={() => show(true)} onClear={() => setTemplateId(null)} />}
@@ -131,7 +131,7 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
             <Link href={editTemplateHref(template.id)} className="-my-2 flex shrink-0 items-center gap-1.5 py-2 text-sm font-medium text-ink"><Pencil size={13} />Edit template</Link>
           </div>
           {/* The key starts it again after the template has been edited. */}
-          <CostTemplateLog key={`${template.id}|${template.updated_at}`} template={template} onLogged={() => router.back()} />
+          <CostTemplateLog key={`${template.id}|${template.updated_at}`} template={template} onLogged={goBack} />
         </>
       ) : (
       <form onSubmit={save} noValidate>
@@ -203,8 +203,8 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
   );
 }
 
-export function EditTransaction({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export function EditTransaction() {
+  const id = usePageId();
   const { transactions } = useFinance();
   const existing = transactions.find(t => t.id === id);
   if (!existing) {

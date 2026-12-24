@@ -1,7 +1,6 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { use, useState } from 'react';
+import { useState } from 'react';
 import { iouProblem, outstandingMinor, paidMinor, parsePayments, type IouInput } from '@/core/ious';
 import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
 import type { IouKind, IouPayment, IouRow } from '@/core/types';
@@ -11,8 +10,9 @@ import { DateField } from './date-picker';
 import { useFinance } from './finance-provider';
 import { AccountChips, Chip, Hint, inputClass, Label, SheetHeader, SwitchRow } from './form-parts';
 import { useSwipeToClose } from './swipe-to-close';
-import { TabLink } from './tab-history';
+import { TabLink, useGoBack } from './tab-history';
 import { Card, Money, Screen } from './ui';
+import { usePageId } from './use-page-id';
 
 const KINDS: { value: IouKind; label: string }[] = [{ value: 'lent', label: 'To receive' }, { value: 'borrowed', label: 'To pay back' }];
 
@@ -129,7 +129,7 @@ function Payments({ iou }: { iou: IouRow }) {
  * type; with neither, as when editing, the type can still be changed until something has been paid.
  */
 export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind?: IouKind }) {
-  const router = useRouter();
+  const goBack = useGoBack();
   const { accounts, saveIou, deleteIou } = useFinance();
   const { confirm, dialog } = useConfirm();
   const [kind, setKind] = useState<IouKind>(existing?.kind ?? fixedKind ?? 'lent');
@@ -142,7 +142,7 @@ export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind
   const pickable = accounts.filter(a => a.type !== 'credit' && !a.is_archived);
   const copy = COPY[kind];
 
-  useSwipeToClose(() => router.back());
+  useSwipeToClose(goBack);
 
   function save(event: React.FormEvent) {
     event.preventDefault();
@@ -155,7 +155,7 @@ export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind
     const problem = iouProblem(input, existing ? paidMinor(existing) : 0);
     if (problem) return setError(problem);
     saveIou(input, existing?.id);
-    router.back();
+    goBack();
   }
 
   function remove() {
@@ -163,14 +163,14 @@ export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind
     confirm({
       title: `Delete ${existing.person}?`, body: 'This removes it from your list. What it already logged in Activity stays there.',
       confirmLabel: 'Delete', destructive: true,
-      onConfirm: () => { deleteIou(existing.id); router.back(); },
+      onConfirm: () => goBack(() => deleteIou(existing.id)),
     });
   }
 
   return (
     <Screen>
       {dialog}
-      <SheetHeader title={existing ? existing.person : 'New IOU'} onClose={() => router.back()} />
+      <SheetHeader title={existing ? existing.person : 'New IOU'} onClose={goBack} />
       {existing ? <Payments iou={existing} /> : null}
 
       <form onSubmit={save} noValidate>
@@ -209,8 +209,8 @@ export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind
   );
 }
 
-export function EditIou({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export function EditIou() {
+  const id = usePageId();
   const { ious } = useFinance();
   const existing = ious.find(i => i.id === id);
   if (!existing) {

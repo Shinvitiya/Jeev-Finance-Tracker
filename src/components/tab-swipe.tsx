@@ -1,17 +1,17 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect } from 'react';
 import { rubberBand, swipeOutcome, TAB_PATHS } from '@/core/tabs';
 import { selectionTick } from './haptics';
-import { resetPagePositions, visibleMain } from './page-main';
+import { visibleMain } from './page-main';
 import { hidePreview, placePreview, previewLayer, showPreview } from './page-preview';
-import { useGoToTab } from './tab-history';
+import { endPageMotion } from './page-motion';
+import { pagesAlreadyMoved, scrollOf, useGoToTab } from './tab-history';
 
 /** A finger must move this far (px) before the swipe decides whether it is sideways or a scroll. */
 const LOCK_PX = 10;
 /** Touches starting here are left alone: the tab bar has its own drag, dialogs and form fields their own gestures. */
-const IGNORE = 'nav, [role="dialog"], input, textarea, select, [data-no-swipe]';
+const IGNORE = 'nav, [role="dialog"], [data-overlay], input, textarea, select, [data-no-swipe]';
 /** How long the pages (and the tab bar's marker) take to finish sliding after the finger lifts, in ms. */
 export const TAB_SWIPE_SETTLE_MS = 280;
 const SETTLE_MS = TAB_SWIPE_SETTLE_MS;
@@ -45,13 +45,7 @@ function inSideScroller(element: Element | null): boolean {
  * neighbour opens; otherwise they slide back. Sub pages are left to the iPhone's own back swipe.
  */
 export function TabSwipe() {
-  const pathname = usePathname();
   const goToTab = useGoToTab();
-
-  // Whatever moved the last page (a swipe here, or a sheet swiped closed), the new one starts in place.
-  useLayoutEffect(() => {
-    resetPagePositions();
-  }, [pathname]);
 
   useEffect(() => {
     let swipe: {
@@ -91,6 +85,7 @@ export function TabSwipe() {
           return;
         }
         clearTimeout(hiding);
+        endPageMotion();
         swipe.main.getAnimations().forEach(animation => animation.cancel());
         previewLayer()?.getAnimations().forEach(animation => animation.cancel());
       }
@@ -109,7 +104,7 @@ export function TabSwipe() {
       swipe.main.style.translate = `${offset}px 0`;
       announce({ position: swipe.index - offset / width, phase: 'move' });
       if (atEnd) hidePreview();
-      else if (showPreview(TAB_PATHS[neighbour])) placePreview({ x: offset + side * width, scrollY: 0, dim: 0 });
+      else if (showPreview(TAB_PATHS[neighbour])) placePreview({ x: offset + side * width, scrollY: scrollOf(TAB_PATHS[neighbour]), dim: 0 });
     };
 
     const onEnd = (event: TouchEvent) => {
@@ -145,7 +140,7 @@ export function TabSwipe() {
       preview?.animate([{ translate: previewFrom }, { translate: '0 0' }], timing);
       // Open the real page once the copy is in place; the copy goes as it opens. On a timer rather than the animation's
       // end, which never comes if the app is put away mid-swipe.
-      setTimeout(() => goToTab(TAB_PATHS[index + outcome]), SETTLE_MS);
+      setTimeout(() => { pagesAlreadyMoved(); goToTab(TAB_PATHS[index + outcome]); }, SETTLE_MS);
     };
 
     document.addEventListener('touchstart', onStart, { passive: true });

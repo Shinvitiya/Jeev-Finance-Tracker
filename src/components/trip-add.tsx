@@ -1,6 +1,6 @@
 'use client';
 
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { todayLocal } from '@/core/local-date';
 import { formatMoney } from '@/core/money';
@@ -10,13 +10,15 @@ import { DateField } from './date-picker';
 import { useFinance } from './finance-provider';
 import { inputClass, Label, SheetHeader } from './form-parts';
 import { useSwipeToClose } from './swipe-to-close';
+import { useGoBack, useReplacePage } from './tab-history';
 import { TripTicks } from './trip-ticks';
 import { tripHref } from './trips';
 import { Card, EmptyState, Screen } from './ui';
 
 /** Adds the spending of a run of days to a trip in one go. Bank SMS arrive without a trip, so this is how most get theirs. */
 export function TripAdd() {
-  const router = useRouter();
+  const goBack = useGoBack();
+  const replacePage = useReplacePage();
   const existing = useSearchParams().get('name');
   const { transactions, setTrip } = useFinance();
   const today = todayLocal();
@@ -27,7 +29,7 @@ export function TripAdd() {
   // Only what was ticked or unticked by hand; the rest follows the suggestion, also after the days change.
   const [picked, setPicked] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
-  useSwipeToClose(() => router.back());
+  useSwipeToClose(goBack);
 
   const candidates = tripCandidates(transactions, name, from, to);
   const isOn = (c: (typeof candidates)[number]) => picked[c.transaction.id] ?? c.suggested;
@@ -39,12 +41,12 @@ export function TripAdd() {
     if (!cleanTripName(name)) return setError('Give the trip or event a name');
     if (!chosen.length) return setError('Tick at least one transaction');
     setTrip(chosen.map(c => c.transaction.id), name);
-    if (existing) router.back(); else router.replace(tripHref(knownTripName(transactions, name)));
+    if (existing) goBack(); else replacePage(tripHref(knownTripName(transactions, name)));
   }
 
   return (
     <Screen>
-      <SheetHeader title={existing ? `Add to ${existing}` : 'New trip or event'} onClose={() => router.back()} />
+      <SheetHeader title={existing ? `Add to ${existing}` : 'New trip or event'} onClose={goBack} />
       <form onSubmit={save} noValidate>
         {existing ? null : (
           <>

@@ -9,7 +9,7 @@ import { groupByMonthAndDay } from '@/core/transaction-groups';
 import { listTrips, tripTransactions, type TripSummary } from '@/core/trips';
 import { categoryColor, CategoryIcon } from './category-icon';
 import { useFinance } from './finance-provider';
-import { TabLink } from './tab-history';
+import { TabLink, useGoBack } from './tab-history';
 import { TripEdit } from './trip-edit';
 import { Card, EmptyState, Money, Screen, SectionTitle, TransactionItem } from './ui';
 import { Figure } from './figure';
@@ -62,6 +62,7 @@ export function TripsSection() {
 
 export function TripDetail() {
   const router = useRouter();
+  const goBack = useGoBack();
   const name = useSearchParams().get('name') ?? '';
   const { transactions, categories, accounts } = useFinance();
   const [editing, setEditing] = useState(false);
@@ -73,7 +74,7 @@ export function TripDetail() {
 
   if (editing) {
     return (
-      <TripEdit name={trip.name} rows={rows} onClose={() => setEditing(false)} onRemoved={() => router.back()}
+      <TripEdit name={trip.name} rows={rows} onClose={() => setEditing(false)} onRemoved={goBack}
         onSaved={saved => { setEditing(false); if (saved !== name) router.replace(tripHref(saved)); }} />
     );
   }

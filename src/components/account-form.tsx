@@ -2,8 +2,7 @@
 
 import { X } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { use, useState } from 'react';
+import { useState } from 'react';
 import { CARD_NETWORKS, type CardNetwork } from '@/core/card-networks';
 import { newId } from '@/core/ids';
 import { accountToInput, buildNewAccount, canLinkCard, hasCard, isBankAccount } from '@/core/new-account';
@@ -14,8 +13,10 @@ import { useFinance } from './finance-provider';
 import { Chip, inputClass, Label } from './form-parts';
 import { CardNetworkBadge } from './logos';
 import { useSwipeToClose } from './swipe-to-close';
+import { useGoBack } from './tab-history';
 import { useConfirm } from './confirm-dialog';
 import { Money, Screen } from './ui';
+import { usePageId } from './use-page-id';
 
 const TYPES: { value: AccountType; label: string; name: string }[] = [
   { value: 'savings', label: 'Savings', name: 'Savings' },
@@ -27,7 +28,7 @@ const TYPES: { value: AccountType; label: string; name: string }[] = [
 ];
 
 export function AccountForm({ existing }: { existing?: AccountRow }) {
-  const router = useRouter();
+  const goBack = useGoBack();
   const { accounts, transactions, addAccount, updateAccount, deleteAccount } = useFinance();
   const { confirm, dialog } = useConfirm();
   const initial = existing ? accountToInput(existing) : null;
@@ -44,7 +45,7 @@ export function AccountForm({ existing }: { existing?: AccountRow }) {
   const [error, setError] = useState<string | null>(null);
 
   // A sheet over the Wallet: swipe down to close it, as with the X.
-  useSwipeToClose(() => router.back());
+  useSwipeToClose(goBack);
 
   const bankAccount = isBankAccount(type);
   const credit = type === 'credit';
@@ -62,7 +63,7 @@ export function AccountForm({ existing }: { existing?: AccountRow }) {
     if (!result.ok) return setError(result.error);
     if (existing) updateAccount(result.account);
     else addAccount(result.account);
-    router.back();
+    goBack();
   }
 
   function remove() {
@@ -71,7 +72,7 @@ export function AccountForm({ existing }: { existing?: AccountRow }) {
     const keeps = count ? `Its ${count} transaction${count === 1 ? '' : 's'} will stay in your history without an account. ` : '';
     confirm({
       title: `Delete ${existing.name}?`, body: `${keeps}This cannot be undone.`, confirmLabel: 'Delete', destructive: true,
-      onConfirm: () => { deleteAccount(existing.id); router.back(); },
+      onConfirm: () => goBack(() => deleteAccount(existing.id)),
     });
   }
 
@@ -82,7 +83,7 @@ export function AccountForm({ existing }: { existing?: AccountRow }) {
       <div aria-hidden className="mx-auto -mt-1 mb-2 h-[5px] w-9 rounded-full bg-subtle/50" />
       <header className="mb-5 flex h-11 items-center justify-between">
         <h1 className="text-base font-medium">{existing ? 'Edit account' : 'New account'}</h1>
-        <button type="button" onClick={() => router.back()} aria-label="Close" className="flex size-9 items-center justify-center rounded-full bg-surface-alt hover:bg-line"><X size={18} /></button>
+        <button type="button" onClick={goBack} aria-label="Close" className="flex size-9 items-center justify-center rounded-full bg-surface-alt hover:bg-line"><X size={18} /></button>
       </header>
       <form onSubmit={save} noValidate>
         <Label>Type</Label>
@@ -176,8 +177,8 @@ export function AccountForm({ existing }: { existing?: AccountRow }) {
   );
 }
 
-export function EditAccount({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export function EditAccount() {
+  const id = usePageId();
   const { accounts } = useFinance();
   const existing = accounts.find(a => a.id === id);
   if (!existing) {

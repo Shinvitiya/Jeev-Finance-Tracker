@@ -12,6 +12,7 @@ import { TabBar } from "@/components/tab-bar";
 import { TabHistory } from "@/components/tab-history";
 import { TabSwipe } from "@/components/tab-swipe";
 import { AuthRedirect, SyncProvider } from "@/sync/sync-provider";
+import { launchImages } from "@/lib/launch-images";
 import { Suspense } from "react";
 import "./globals.css";
 
@@ -31,7 +32,7 @@ export const metadata: Metadata = {
   applicationName: "Jeev",
   // icon.svg and favicon.ico are in this folder. Next links favicon.ico by itself, but not icon.svg once `icons` is set.
   icons: { icon: { url: "/icon.svg", type: "image/svg+xml" }, apple: "/icons/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "Jeev", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Jeev", statusBarStyle: "black-translucent", startupImage: launchImages },
 };
 
 export const viewport: Viewport = {
@@ -57,14 +58,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ServiceWorkerRegistration />
         <HapticTaps />
         <NativeFeel />
-        {/* These read the current path, which isn't known at build time for pages like /accounts/[id]/edit. In Suspense, that
-            doesn't stop those pages being prerendered. */}
-        <Suspense fallback={null}><TabHistory /></Suspense>
         <LockGate />
         <FinanceProvider>
           <SyncProvider>
             <Suspense fallback={null}><AuthRedirect /></Suspense>
             {children}
+            {/* These read the current path, which isn't known at build time for pages like /accounts/[id]/edit. In Suspense, that
+                doesn't stop those pages being prerendered. */}
+            <Suspense fallback={null}><TabHistory /></Suspense>
             <Suspense fallback={null}><PagePreview /></Suspense>
             <Suspense fallback={null}><TabSwipe /></Suspense>
             <Suspense fallback={null}><TabBar /></Suspense>

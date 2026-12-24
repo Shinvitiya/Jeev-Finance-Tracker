@@ -126,6 +126,8 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
   const signOut = useCallback(async () => {
     localStorage.removeItem(SIGNED_IN_BEFORE);
     await authClient.signOut();
+    // The pages saved for opening at once (public/sw.js) would otherwise show for a moment before the sign-in screen.
+    if ('caches' in window) await Promise.all((await caches.keys()).filter(name => name.startsWith('jeev-pages-')).map(name => caches.delete(name)));
   }, []);
 
   const value = useMemo<SyncState>(() => ({

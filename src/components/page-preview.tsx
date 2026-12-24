@@ -8,6 +8,7 @@ import Insights from '@/app/insights/page';
 import Home from '@/app/page';
 import Budgets from '@/app/budgets/page';
 import Settings from '@/app/settings/page';
+import { copyBar, copyPage, pageAt } from './page-main';
 
 /*
  * A live copy of another page, drawn behind the current one while a gesture moves it: the tab next door during a
@@ -15,7 +16,8 @@ import Settings from '@/app/settings/page';
  * so the next page shows bit by bit with the finger, as on iOS. Once the real page opens (the route changes), the copy
  * goes.
  *
- * Pages that can be shown this way: they render without route parameters and read only the app's data.
+ * A page visited lately is still in the document, hidden, and is copied as it was left: same filters, same place. These are for
+ * the rest: pages that render without route parameters and read only the app's data.
  */
 const PAGES: Record<string, ComponentType> = {
   '/': Home,
@@ -27,6 +29,8 @@ const PAGES: Record<string, ComponentType> = {
 };
 
 let shown: string | null = null;
+/** The page's own elements, when it is still in the document. */
+let ready: ReturnType<typeof copyPage> | null = null;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach(listener => listener());
 const subscribe = (listener: () => void) => {
@@ -48,8 +52,11 @@ function applyPlacement() {
 
 /** Starts drawing `path` behind the current page. Returns false for pages that can't be previewed. */
 export function showPreview(path: string): boolean {
-  if (!(path in PAGES)) return false;
   if (shown !== path) {
+    const page = pageAt(path);
+    const next = page?.isConnected && page.childElementCount ? copyPage(page) : null;
+    if (!next && !(path in PAGES)) return false;
+    ready = next;
     shown = path;
     notify();
   }
@@ -59,6 +66,7 @@ export function showPreview(path: string): boolean {
 export function hidePreview() {
   if (shown === null) return;
   shown = null;
+  ready = null;
   notify();
 }
 
@@ -88,8 +96,9 @@ export function PagePreview() {
   const layerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const shadeRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
 
-  // The real page has opened: drop the copy before the screen is painted, so the two are never seen together.
+  // The real page has opened: drop this one before the screen is painted, so the two are never seen together.
   useLayoutEffect(() => {
     hidePreview();
   }, [pathname]);
@@ -98,20 +107,28 @@ export function PagePreview() {
     layer = layerRef.current;
     content = contentRef.current;
     shade = shadeRef.current;
+    if (path && ready) {
+      contentRef.current?.replaceChildren(ready.copy);
+      ready.settle();
+    }
+    // Under a form, the menu bar is part of what comes back into view.
+    const bar = path ? copyBar() : null;
+    if (bar) barRef.current?.replaceChildren(bar);
     applyPlacement();
     return () => {
       layer = content = shade = null;
     };
   }, [path]);
 
-  const Page = path ? PAGES[path] : null;
-  if (!Page) return null;
+  if (!path) return null;
+  const Page = ready ? null : PAGES[path];
   return (
     // Behind the page in flow, which has no background of its own, so whatever it doesn't cover shows this.
-    <div ref={layerRef} data-page-preview aria-hidden inert className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div ref={layerRef} key={path} data-page-preview aria-hidden inert className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <div ref={contentRef} className="flex min-h-full flex-col">
-        <Page />
+        {Page ? <Page /> : null}
       </div>
+      <div ref={barRef} />
       <div ref={shadeRef} className="absolute inset-0 bg-black opacity-0" />
     </div>
   );

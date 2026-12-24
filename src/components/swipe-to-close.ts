@@ -2,9 +2,10 @@
 
 import { useEffect, useRef } from 'react';
 import { sheetShouldClose } from '@/core/sheet';
-import { visibleMain } from './page-main';
+import { claimPull, visibleMain } from './page-main';
 import { hidePreview, placePreview, previewShade, showPreview } from './page-preview';
-import { previousPage } from './tab-history';
+import { endPageMotion } from './page-motion';
+import { pagesAlreadyMoved, previousPage, scrollOf } from './tab-history';
 
 /** The keyboard goes away once a drag has clearly become a swipe down, not at the first pixel of a tap. */
 const BLUR_AFTER_PX = 10;
@@ -58,14 +59,14 @@ export function useSwipeToClose(close: () => void) {
     } | null = null;
     /** Removing the page under the sheet once it has sprung back, called off if a new drag needs it first. */
     let hiding: ReturnType<typeof setTimeout> | undefined;
+    const letGo = claimPull();
 
     const onStart = (event: TouchEvent) => {
       drag = null;
       if (event.touches.length !== 1 || window.scrollY > 0) return;
       const target = event.target instanceof Element ? event.target : null;
       const main = visibleMain();
-      if (!main || inScrolledArea(target)) return;
-      main.getAnimations().forEach(animation => animation.cancel());
+      if (!main || target?.closest('[data-overlay], [role="dialog"]') || inScrolledArea(target)) return;
       const touch = event.touches[0];
       drag = { main, startX: touch.clientX, startY: touch.clientY, y: touch.clientY, time: event.timeStamp, velocity: 0, active: null, blurred: false };
     };
@@ -84,10 +85,12 @@ export function useSwipeToClose(close: () => void) {
           return;
         }
         clearTimeout(hiding);
+        endPageMotion();
+        drag.main.getAnimations().forEach(animation => animation.cancel());
         styleAsSheet(drag.main, true);
         // Draw the page the sheet was opened from underneath, where it will be once the sheet has gone.
         const under = previousPage();
-        if (under && showPreview(under.path)) placePreview({ x: 0, scrollY: under.scrollY, dim: UNDER_DIM });
+        if (under && showPreview(under)) placePreview({ x: 0, scrollY: scrollOf(under), dim: UNDER_DIM });
       }
       if (event.cancelable) event.preventDefault();
       if (!drag.blurred && dy > BLUR_AFTER_PX) {
@@ -131,7 +134,7 @@ export function useSwipeToClose(close: () => void) {
       placePreview({ dim: 0 });
       shade?.animate([{ opacity: dimFrom }, { opacity: '0' }], timing);
       // On a timer rather than the animation's end, which never comes if the app is put away mid-swipe.
-      setTimeout(() => closeRef.current(), 250);
+      setTimeout(() => { pagesAlreadyMoved(); closeRef.current(); }, 250);
     };
 
     document.addEventListener('touchstart', onStart, { passive: true });
@@ -140,6 +143,7 @@ export function useSwipeToClose(close: () => void) {
     document.addEventListener('touchend', onEnd, { passive: true });
     document.addEventListener('touchcancel', onEnd, { passive: true });
     return () => {
+      letGo();
       clearTimeout(hiding);
       document.removeEventListener('touchstart', onStart);
       document.removeEventListener('touchmove', onMove);

@@ -3,7 +3,7 @@
 import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { use, useState } from 'react';
+import { useState } from 'react';
 import { balanceGap, balanceSuspects, confirmBalance, forgetBalanceCheck, jeevFigure, type Suspect } from '@/core/balance-check';
 import { parseMoney } from '@/core/money';
 import type { AccountRow } from '@/core/types';
@@ -11,8 +11,10 @@ import { useConfirm } from './confirm-dialog';
 import { useFinance } from './finance-provider';
 import { Hint, inputClass, Label, SheetHeader } from './form-parts';
 import { useSwipeToClose } from './swipe-to-close';
+import { useGoBack } from './tab-history';
 import { startNextWith } from './transaction-start';
 import { Card, Money, Screen, SectionTitle, TransactionItem } from './ui';
+import { usePageId } from './use-page-id';
 
 export const checkBalanceHref = (accountId: string) => `/accounts/${accountId}/check`;
 
@@ -48,11 +50,12 @@ function gapText(account: AccountRow, gap: number): string {
 
 function CheckForm({ account }: { account: AccountRow }) {
   const router = useRouter();
+  const goBack = useGoBack();
   const { transactions, accounts, categories, updateAccount } = useFinance();
   const { confirm, dialog } = useConfirm();
   const [typed, setTyped] = useState('');
   const [error, setError] = useState<string | null>(null);
-  useSwipeToClose(() => router.back());
+  useSwipeToClose(goBack);
 
   const words = wording(account);
   const jeev = jeevFigure(account, transactions);
@@ -64,7 +67,7 @@ function CheckForm({ account }: { account: AccountRow }) {
   function finish() {
     if (bank == null) return setError('Enter the amount as a number, like 25000.00');
     updateAccount(confirmBalance(account, transactions, bank, new Date()));
-    router.back();
+    goBack();
   }
 
   function addMissing(missing: number) {
@@ -75,14 +78,14 @@ function CheckForm({ account }: { account: AccountRow }) {
   function forget() {
     confirm({
       title: 'Forget this check?', body: 'The balance goes back to your starting balance plus every transaction in Jeev.', confirmLabel: 'Forget it', destructive: true,
-      onConfirm: () => { updateAccount(forgetBalanceCheck(account, new Date())); router.back(); },
+      onConfirm: () => goBack(() => updateAccount(forgetBalanceCheck(account, new Date()))),
     });
   }
 
   return (
     <Screen>
       {dialog}
-      <SheetHeader title={words.title} onClose={() => router.back()} />
+      <SheetHeader title={words.title} onClose={goBack} />
       <Label htmlFor="bank-balance">{words.label} ({account.currency})</Label>
       <input id="bank-balance" inputMode="decimal" autoComplete="off" value={typed} onChange={e => { setTyped(e.target.value); setError(null); }} placeholder="0.00" className={`${inputClass} text-xl font-medium tabular-nums`} />
       <Hint>{words.hint}</Hint>
@@ -134,8 +137,8 @@ function CheckForm({ account }: { account: AccountRow }) {
   );
 }
 
-export function CheckBalance({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
+export function CheckBalance() {
+  const id = usePageId();
   const { accounts } = useFinance();
   const account = accounts.find(a => a.id === id);
   if (!account) {

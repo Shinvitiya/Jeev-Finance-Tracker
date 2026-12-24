@@ -8,6 +8,7 @@ import { periodLabel, periodOf, shiftPeriod, type Period, type PeriodUnit } from
 import { CalendarGrid } from './date-picker';
 import { useFinance } from './finance-provider';
 import { FilterNote, IconButton } from './ui';
+import { useLeaving } from './use-leaving';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const UNITS: { unit: PeriodUnit; name: string }[] = [{ unit: 'day', name: 'Date' }, { unit: 'month', name: 'Month' }, { unit: 'year', name: 'Year' }];
@@ -46,7 +47,9 @@ interface MenuProps {
 export function PeriodMenu({ period, onChange, units = ['day', 'month', 'year'], onClear, ahead = false, before, after }: MenuProps) {
   const { first, today, last } = useDateLimits();
   const latest = ahead ? last : today;
-  const [open, setOpen] = useState(false);
+  const menu = useLeaving<true>(140);
+  const open = menu.shown !== null && !menu.leaving;
+  const { open: show, close: hide } = menu;
   const [unit, setUnit] = useState<PeriodUnit>(period?.unit ?? 'month');
   // The date whose month or year is on show, which moves on its own until something is picked.
   const [view, setView] = useState(period?.date ?? today);
@@ -54,20 +57,20 @@ export function PeriodMenu({ period, onChange, units = ['day', 'month', 'year'],
 
   useEffect(() => {
     if (!open) return;
-    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
+    const outside = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) hide(); };
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') hide(); };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('keydown', escape);
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
-  }, [open]);
+  }, [open, hide]);
 
   function toggle() {
     // A year starts in January, but its months are picked from around now.
     if (!open) { setUnit(period?.unit ?? 'month'); setView(!period || periodOf(period.unit, today).date === period.date ? today : period.date); }
-    setOpen(!open);
+    if (open) hide(); else show(true);
   }
 
-  function pick(next: Period) { onChange(next); setOpen(false); }
+  function pick(next: Period) { onChange(next); hide(); }
 
   const year = Number(view.slice(0, 4));
   // Days are paged a month at a time and months a year at a time. Every year fits at once.
@@ -85,9 +88,9 @@ export function PeriodMenu({ period, onChange, units = ['day', 'month', 'year'],
         {period ? periodLabel(period) : 'Any time'}<ChevronDown size={16} className={`text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
       {after}
-      {open ? (
+      {menu.shown ? (
         <div role="dialog" aria-label={units.length > 1 ? 'Choose a date, month or year' : 'Choose a month'}
-          className="absolute right-0 top-full z-30 mt-1 w-72 origin-top-right animate-[menu-in_.18s_cubic-bezier(.2,.8,.2,1)] rounded-2xl border border-line bg-surface p-3 shadow-[0_16px_40px_rgba(0,0,0,.5)]">
+          className={`absolute right-0 top-full z-30 mt-1 w-72 origin-top-right rounded-2xl border border-line bg-surface p-3 shadow-[0_16px_40px_rgba(0,0,0,.5)] ${menu.leaving ? 'pointer-events-none animate-[menu-out_.14s_ease-in_forwards]' : 'animate-[menu-in_.26s_cubic-bezier(.32,.72,0,1)]'}`}>
           {units.length > 1 ? (
             <div role="group" aria-label="Filter by" className="mb-3 grid grid-cols-3 rounded-xl bg-background p-1">
               {UNITS.map(u => (
@@ -123,7 +126,7 @@ export function PeriodMenu({ period, onChange, units = ['day', 'month', 'year'],
           )}
           {onClear && period ? (
             <div className="mt-2 border-t border-line pt-2">
-              <button type="button" onClick={() => { onClear(); setOpen(false); }} className="h-9 w-full rounded-lg text-sm font-medium text-ink active:bg-surface-alt">Show any time</button>
+              <button type="button" onClick={() => { onClear(); hide(); }} className="h-9 w-full rounded-lg text-sm font-medium text-ink active:bg-surface-alt">Show any time</button>
             </div>
           ) : null}
         </div>

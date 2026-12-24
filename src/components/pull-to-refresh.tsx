@@ -3,12 +3,18 @@
 import { ArrowDown, Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useFinance } from './finance-provider';
+import { selectionTick } from './haptics';
+import { pullIsClaimed, visibleMain } from './page-main';
+import { endPageMotion } from './page-motion';
 import { useSync } from '@/sync/sync-provider';
 
 /** How far (px) the finger must pull before letting go refreshes. */
 const TRIGGER_PX = 64;
-/** The indicator stops following the finger here. The pull is damped, so the finger travels about twice as far. */
-const MAX_PX = 96;
+/** The page never comes further down than this, however far the finger goes. */
+const MAX_PX = 128;
+/** Where the page waits while refreshing, and how long it takes to get there and back. */
+const HOLD_PX = 52;
+const SETTLE_MS = 380;
 /** A finger must move this far before it counts as a pull rather than a tap or a sideways swipe. */
 const LOCK_PX = 8;
 /** The spinner stays at least this long so a fast refresh still visibly happens, in ms. */
@@ -16,7 +22,7 @@ const MIN_SPIN_MS = 700;
 /** Window event fired after a refresh, so a page that loads its own data can load it again. */
 export const REFRESH_EVENT = 'jeev:refresh';
 /** Touches starting in these are left alone: fields, dialogs and the tab bar have their own gestures. */
-const IGNORE = 'nav, [role="dialog"], input, textarea, select, [data-no-pull]';
+const IGNORE = 'nav, [role="dialog"], [data-overlay], input, textarea, select, [data-no-pull]';
 
 /** Whether something under the finger is scrolled down inside itself, so the pull belongs to it, not the page. */
 function inScrolledContainer(element: Element | null): boolean {
@@ -46,10 +52,19 @@ export function PullToRefresh() {
     let state: 'idle' | 'tracking' | 'pulling' | 'ignored' = 'idle';
     let distance = 0;
 
-    const reset = () => { state = 'idle'; distance = 0; setPull(0); };
+    /** The page moves with the pull, making room for the spinner above it. */
+    let page: HTMLElement | null = null;
+    const settle = (to: number) => {
+      if (!page) return;
+      const from = getComputedStyle(page).translate;
+      page.style.translate = to ? `0 ${to}px` : '';
+      page.animate([{ translate: from === 'none' ? '0 0' : from }, { translate: `0 ${to}px` }], { duration: SETTLE_MS, easing: 'cubic-bezier(.32,.72,0,1)' });
+      if (!to) page = null;
+    };
+    const reset = () => { state = 'idle'; distance = 0; setPull(0); settle(0); };
 
     const start = (event: TouchEvent) => {
-      if (busy.current || event.touches.length !== 1 || window.scrollY > 0) { state = 'ignored'; return; }
+      if (busy.current || pullIsClaimed() || event.touches.length !== 1 || window.scrollY > 0) { state = 'ignored'; return; }
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest(IGNORE) || inScrolledContainer(target)) { state = 'ignored'; return; }
       startX = event.touches[0].clientX;
@@ -66,9 +81,14 @@ export function PullToRefresh() {
         // Sideways, or upward, or the page has started to scroll: not a pull.
         if (Math.abs(dx) > Math.abs(dy) || dy < 0 || window.scrollY > 0) { state = 'ignored'; return; }
         state = 'pulling';
+        endPageMotion();
+        page = visibleMain();
+        page?.getAnimations().forEach(animation => animation.cancel());
       }
       if (window.scrollY > 0 || dy <= 0) { reset(); return; }
-      distance = Math.min(MAX_PX, dy * 0.5);
+      // Pulls back harder the further it goes, as the iPhone's own lists do.
+      distance = MAX_PX * (1 - Math.exp((-dy * 0.62) / MAX_PX));
+      if (page) page.style.translate = `0 ${distance}px`;
       // Keeps the browser's own bounce from fighting the indicator.
       if (event.cancelable) event.preventDefault();
       setPull(distance);
@@ -76,9 +96,12 @@ export function PullToRefresh() {
 
     const end = async () => {
       const pulled = state === 'pulling' && distance >= TRIGGER_PX;
-      const was = state;
-      reset();
-      if (!pulled || was !== 'pulling') return;
+      if (!pulled) { reset(); return; }
+      state = 'idle';
+      distance = 0;
+      setPull(0);
+      selectionTick();
+      settle(HOLD_PX);
       busy.current = true;
       setRefreshing(true);
       const began = Date.now();
@@ -90,6 +113,7 @@ export function PullToRefresh() {
       await new Promise(done => setTimeout(done, Math.max(0, MIN_SPIN_MS - (Date.now() - began))));
       busy.current = false;
       setRefreshing(false);
+      settle(0);
     };
 
     document.addEventListener('touchstart', start, { passive: true });
@@ -106,7 +130,7 @@ export function PullToRefresh() {
 
   const visible = refreshing || pull > 0;
   const progress = Math.min(1, pull / TRIGGER_PX);
-  const offset = refreshing ? 56 : pull * 0.9;
+  const offset = refreshing ? 48 : Math.min(56, pull * 0.9);
   return (
     <div
       aria-hidden={!visible}
@@ -116,7 +140,7 @@ export function PullToRefresh() {
         paddingTop: 'env(safe-area-inset-top)',
         transform: `translateY(${offset - 40}px)`,
         opacity: refreshing ? 1 : progress,
-        transition: pull > 0 && !refreshing ? 'none' : 'transform 220ms cubic-bezier(.2,.8,.2,1), opacity 220ms',
+        transition: pull > 0 && !refreshing ? 'none' : 'transform 380ms cubic-bezier(.32,.72,0,1), opacity 220ms',
       }}
     >
       <span className="flex size-9 items-center justify-center rounded-full border border-line bg-surface-alt shadow-lg">

@@ -97,7 +97,10 @@ body {
 [data-arriving] main > :nth-child(2) { animation-delay: 40ms; }
 [data-arriving] main > :nth-child(3) { animation-delay: 80ms; }
 [data-arriving] main > :nth-child(n + 4) { animation-delay: 120ms; }
-@keyframes menu-in { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
+@keyframes menu-in { from { opacity: 0; transform: scale(.88) translateY(-6px); } }
+@keyframes menu-out { to { opacity: 0; transform: scale(.94) translateY(-4px); } }
+@keyframes card-up { from { opacity: 0; transform: translateY(40px) scale(.98); } }
+@keyframes card-down { to { opacity: 0; transform: translateY(24px); } }
 @keyframes bar-up { from { transform: scaleY(0); } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
@@ -105,6 +108,20 @@ body {
 @keyframes dial-in { from { opacity: 0; rotate: -24deg; } }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 @keyframes sheet-down { to { transform: translateY(100%); } }
+
+/* A picture of a page on its way out (src/components/page-motion.ts) is still: nothing in it starts over. While pages move, the
+   part of one that is off to the side doesn't make the screen wider. */
+[data-page-copy] main, [data-page-copy] main *, [data-page-copy] nav *, [data-page-preview] main:not(:has(.skeleton)) { animation: none !important; transition: none !important; }
+html[data-moving], html[data-moving] body { overflow-x: clip; }
+
+/*
+ * A press shows the moment a finger lands and lets go softly, as on an iPhone. Anything that says nothing of its own about being
+ * pressed dims.
+ */
+@layer base {
+  :where(button, a[href], [role="switch"]):not([class*="active:"]):not(nav *):active { opacity: .55; }
+}
+:where(button, a[href]):active { transition-duration: 40ms !important; }
 
 /* Install walkthrough: a fingertip tap, the pressed row, the phone's haptic buzz and the new icon landing. */
 @keyframes tap-dot {
