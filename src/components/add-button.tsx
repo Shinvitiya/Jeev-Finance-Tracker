@@ -5,11 +5,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { itemsSummary, itemsTotal, parseItems } from '@/core/cost-templates';
 import { formatMoney } from '@/core/money';
-import { DIAL_REST_PX, dialAt, dialStep, dialTravel } from '@/core/template-dial';
+import { DIAL_REST_PX, dialAt, dialSettle, dialStep, dialTravel, type DialTarget } from '@/core/template-dial';
 import { useFinance } from './finance-provider';
 import { selectionTick, switchControlTap, usesNativeSwitch } from './haptics';
 import { MAX_OWED_TICKS, OWED_STALE_MS, placeSwitch, restoreSwitch, SWITCH_HOLD_MS, switchClass } from './switch-haptics';
-import { DIAL_TOP, TemplateDial, type DialEntry } from './template-dial';
+import { DIAL_ENTRY_PX, DIAL_TOP, TemplateDial, type DialEntry } from './template-dial';
 
 const NEW_TRANSACTION = '/transaction/new';
 /** How long to press before the dial opens: about what an iPhone's Home Screen takes, a touch quicker. */
@@ -48,14 +48,18 @@ export function AddButton() {
   const router = useRouter();
   const { accounts, categories, costTemplates, logCostTemplate, deleteTransaction } = useFinance();
   const [phase, setPhase] = useState<'closed' | 'sliding' | 'resting'>('closed');
-  const [turned, setTurned] = useState<{ index: number | null; position: number }>({ index: null, position: 0 });
+  const [picked, setPicked] = useState<number | null>(null);
+  /** Where the dial is turning to, in templates. A ref, as it changes with every movement and the dial draws itself. */
+  const target = useRef<DialTarget>({ position: 0, held: false });
   const [logged, setLogged] = useState<{ name: string; amount: string; ids: string[] } | null>(null);
   const gesture = useRef<Gesture | null>(null);
   const hold = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const toggle = useRef<HTMLInputElement | null>(null);
   const swallowClick = useRef(false);
+  /** Bringing the dial to rest on a template once a mouse's wheel stops. */
+  const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /** Dragging the dial itself once it's left open. */
-  const wheel = useRef<{ pointerId: number; y: number; from: number; moved: boolean } | null>(null);
+  const wheel = useRef<{ pointerId: number; y: number; from: number; moved: boolean; lastY: number; lastAt: number; velocity: number } | null>(null);
 
   const templates = costTemplates.map(template => ({ template, items: parseItems(template.items_json) })).filter(t => t.items.length);
   const entries: DialEntry[] = templates.length ? templates.map(({ template, items }) => {
@@ -68,7 +72,7 @@ export function AddButton() {
 
   // A plain link rather than <Link>, so it isn't prefetched for us.
   useEffect(() => { router.prefetch(NEW_TRANSACTION); }, [router]);
-  useEffect(() => () => clearTimeout(hold.current), []);
+  useEffect(() => () => { clearTimeout(hold.current); clearTimeout(settle.current); }, []);
 
   useEffect(() => {
     if (!logged) return;
@@ -111,7 +115,8 @@ export function AddButton() {
     current.lastMove = performance.now();
     selectionTick();
     setLogged(null);
-    setTurned({ index: null, position: 0 });
+    target.current = { position: dialAt(0, current.step, entries.length).position, held: true };
+    setPicked(null);
     setPhase('sliding');
   }
 
@@ -146,7 +151,8 @@ export function AddButton() {
     }
     const travel = dialTravel(dx, dy);
     if (travel >= DIAL_REST_PX) current.left = true;
-    const next = dialAt(travel, current.step, entries.length);
+    const next = dialAt(travel, current.step, entries.length, current.index);
+    target.current = { position: next.position, held: true };
     const nativeTicks = current.touch && toggle.current && usesNativeSwitch();
     const now = performance.now();
     if (now - current.lastMove > OWED_STALE_MS && current.owed > 1) current.owed = 0;
@@ -155,6 +161,7 @@ export function AddButton() {
       if (!nativeTicks) selectionTick();
       else current.owed = Math.min(MAX_OWED_TICKS, current.owed + Math.max(1, Math.abs((next.index ?? 0) - (current.index ?? 0))));
       current.index = next.index;
+      setPicked(next.index);
     }
     if (nativeTicks) {
       if (current.owed > 0 && now - current.startedAt >= SWITCH_HOLD_MS) {
@@ -163,7 +170,6 @@ export function AddButton() {
       }
       placeSwitch(toggle.current!, event.clientX, current.side);
     }
-    setTurned(next);
   }
 
   function finish(event: PointerEvent<HTMLAnchorElement>, cancelled: boolean) {
@@ -178,7 +184,8 @@ export function AddButton() {
     if (cancelled) return close();
     if (current.index != null) return pick(current.index);
     if (current.left || current.reopened) return close();
-    setTurned({ index: 0, position: 0 });
+    target.current = { position: 0, held: false };
+    setPicked(0);
     setPhase('resting');
   }
 
@@ -188,15 +195,17 @@ export function AddButton() {
     setTimeout(() => { swallowClick.current = false; }, 50);
   }
 
-  function turnWheel(position: number) {
+  function turnWheel(position: number, held: boolean) {
     const clamped = Math.min(entries.length - 1, Math.max(0, position));
     const index = Math.round(clamped);
-    if (index !== turned.index) selectionTick();
-    setTurned({ index, position: clamped });
+    target.current = { position: clamped, held };
+    if (index === picked) return;
+    selectionTick();
+    setPicked(index);
   }
 
   const isOpen = phase !== 'closed';
-  const hint = phase === 'resting' ? 'Tap one to log it' : turned.index == null ? 'Slide up to choose' : templates.length ? 'Lift to log' : 'Lift to create one';
+  const hint = phase === 'resting' ? 'Tap one to log it' : picked == null ? 'Slide up to choose' : templates.length ? 'Lift to log' : 'Lift to create one';
   return (
     <>
       {isOpen ? (
@@ -205,15 +214,23 @@ export function AddButton() {
           onPointerDown={event => {
             if (phase !== 'resting' || wheel.current) return;
             swallowClick.current = false;
-            wheel.current = { pointerId: event.pointerId, y: event.clientY, from: turned.position, moved: false };
+            wheel.current = { pointerId: event.pointerId, y: event.clientY, from: target.current.position, moved: false, lastY: event.clientY, lastAt: event.timeStamp, velocity: 0 };
           }}
           onPointerMove={event => {
             const drag = wheel.current;
             if (!drag || drag.pointerId !== event.pointerId) return;
             const dy = drag.y - event.clientY;
-            if (Math.abs(dy) > SLOP_PX) drag.moved = true;
-            // The wheel stays under the finger: entries are about 72px apart.
-            if (drag.moved) turnWheel(drag.from + dy / 72);
+            if (!drag.moved && Math.abs(dy) > SLOP_PX) {
+              drag.moved = true;
+              // Start from here, so the dial doesn't leap by the distance it took to tell this from a tap.
+              drag.y = event.clientY;
+            }
+            if (!drag.moved) return;
+            const elapsed = event.timeStamp - drag.lastAt;
+            if (elapsed > 0) drag.velocity = 0.6 * ((drag.lastY - event.clientY) / DIAL_ENTRY_PX / elapsed) * 1000 + 0.4 * drag.velocity;
+            drag.lastY = event.clientY;
+            drag.lastAt = event.timeStamp;
+            turnWheel(drag.from + (drag.y - event.clientY) / DIAL_ENTRY_PX, true);
           }}
           onPointerUp={event => {
             const drag = wheel.current;
@@ -222,10 +239,16 @@ export function AddButton() {
             if (!drag.moved) return;
             // The end of a drag isn't a tap on whatever is under the finger.
             ignoreNextClick();
-            turnWheel(Math.round(turned.position));
+            // A finger that stopped before lifting isn't flicking.
+            turnWheel(dialSettle(target.current.position, event.timeStamp - drag.lastAt > 100 ? 0 : drag.velocity, entries.length), false);
           }}
           onPointerCancel={() => { wheel.current = null; }}
-          onWheel={event => { if (phase === 'resting') turnWheel(turned.position + Math.sign(event.deltaY) * 0.25); }}
+          onWheel={event => {
+            if (phase !== 'resting') return;
+            turnWheel(target.current.position + event.deltaY / DIAL_ENTRY_PX, true);
+            clearTimeout(settle.current);
+            settle.current = setTimeout(() => { turnWheel(dialSettle(target.current.position, 0, entries.length), false); }, 120);
+          }}
           onClickCapture={event => {
             if (!swallowClick.current) return;
             swallowClick.current = false;
@@ -234,7 +257,7 @@ export function AddButton() {
           onClick={close}
         >
           <div className="relative mx-auto h-full max-w-md">
-            <TemplateDial entries={entries} position={turned.position} picked={turned.index} onPick={phase === 'resting' ? pick : undefined} />
+            <TemplateDial entries={entries} target={target} picked={picked} onPick={phase === 'resting' ? pick : undefined} />
             <div className="absolute inset-x-5 bottom-0 flex h-12 items-center pr-16 mb-[max(1rem,env(safe-area-inset-bottom))]">
               <p>
                 <span className="block text-[14px] font-medium text-ink">{hint}</span>
