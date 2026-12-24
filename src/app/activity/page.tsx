@@ -14,9 +14,10 @@ import { Card, EmptyState, FilterNote, Header, Screen, TransactionItem } from '@
 import { useTransactionPages } from '@/components/use-transaction-pages';
 import { periodLabel, periodRange, type Period } from '@/core/period';
 import { canQuickConfirm } from '@/core/review';
+import { unpaidShares } from '@/core/split';
 import { groupByMonthAndDay } from '@/core/transaction-groups';
 import type { TransactionFilter } from '@/core/transaction-pages';
-import type { TransactionRow } from '@/core/types';
+import type { IouRow, TransactionRow } from '@/core/types';
 
 type Filter = TransactionFilter;
 const FILTERS: { value: Filter; label: string }[] = [
@@ -51,8 +52,8 @@ export default function ActivityPage() {
 }
 
 function Activity({ linked }: { linked: string | null }) {
-  const { categories, accounts, deleteTransaction, restoreTransaction } = useFinance();
-  const [deleted, setDeleted] = useState<TransactionRow | null>(null);
+  const { categories, accounts, ious, deleteTransaction, restoreTransaction } = useFinance();
+  const [deleted, setDeleted] = useState<{ row: TransactionRow; shares: IouRow[] } | null>(null);
   useEffect(() => {
     if (!deleted) return;
     const timer = setTimeout(() => setDeleted(null), UNDO_MS);
@@ -116,7 +117,7 @@ function Activity({ linked }: { linked: string | null }) {
                 <h3 className="mb-1.5 px-1 text-xs font-medium text-subtle">{day.label}</h3>
                 <Card className="px-2 py-1">
                   {day.items.map(item => (
-                    <SwipeRow key={item.id} label={item.merchant} onDelete={() => { deleteTransaction(item.id); setDeleted(item); }}>
+                    <SwipeRow key={item.id} label={item.merchant} onDelete={() => { deleteTransaction(item.id); setDeleted({ row: item, shares: unpaidShares(item, ious) }); }}>
                       <TransactionItem item={item} category={categories.find(c => c.id === item.category_id)} account={accountName(item.account_id)} transferAccount={accountName(item.transfer_account_id)} />
                       {filter === 'review' && item.review_status === 'needs_review' ? <ReviewActions id={item.id} confirmable={canQuickConfirm(item)} /> : null}
                     </SwipeRow>
@@ -136,9 +137,9 @@ function Activity({ linked }: { linked: string | null }) {
       ) : null}
       <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom)-0.5rem)+4rem)] z-30 flex justify-center px-4">
         {deleted ? (
-          <div key={deleted.id} className="pointer-events-auto flex h-11 w-full max-w-sm animate-[fade-up_.25s_cubic-bezier(.2,.8,.2,1)] items-center gap-3 rounded-xl border border-line bg-surface-alt pl-4 pr-1.5 shadow-[0_12px_32px_rgba(0,0,0,.5)]">
-            <span className="min-w-0 flex-1 truncate text-sm text-ink">Deleted {deleted.merchant}</span>
-            <button type="button" onClick={() => { restoreTransaction(deleted); setDeleted(null); }} className="h-8 shrink-0 rounded-lg px-3 text-sm font-medium text-accent">Undo</button>
+          <div key={deleted.row.id} className="pointer-events-auto flex h-11 w-full max-w-sm animate-[fade-up_.25s_cubic-bezier(.2,.8,.2,1)] items-center gap-3 rounded-xl border border-line bg-surface-alt pl-4 pr-1.5 shadow-[0_12px_32px_rgba(0,0,0,.5)]">
+            <span className="min-w-0 flex-1 truncate text-sm text-ink">Deleted {deleted.row.merchant}{deleted.shares.length ? ' and what’s owed for it' : ''}</span>
+            <button type="button" onClick={() => { restoreTransaction(deleted.row, deleted.shares); setDeleted(null); }} className="h-8 shrink-0 rounded-lg px-3 text-sm font-medium text-accent">Undo</button>
           </div>
         ) : null}
       </div>

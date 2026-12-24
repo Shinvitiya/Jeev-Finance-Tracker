@@ -100,6 +100,6 @@ describe('adding by date', () => {
 
 it('names the trip in the CSV, with a formula made harmless', () => {
   const csv = transactionsCsv([tx(1, { trip: '=Kandy' })], [], []);
-  assert.match(csv, /,Note,Trip\r\n/);
-  assert.match(csv, /,'=Kandy\r\n$/);
+  assert.match(csv, /,Note,Trip,Your share\r\n/);
+  assert.match(csv, /,'=Kandy,\r\n$/);
 });

@@ -1,6 +1,7 @@
 import { daysBetween, formatLocalDate } from './local-date';
 import { spendMinor } from './spending-detail';
 import { MISC_CATEGORY_ID } from './summary';
+import { readTags } from './tags';
 import type { TransactionRow } from './types';
 
 /*
@@ -11,15 +12,6 @@ import type { TransactionRow } from './types';
 
 const PREFIX = 'trip:';
 export const MAX_TRIP_NAME = 40;
-
-function readTags(tagsJson: string): unknown[] {
-  try {
-    const tags: unknown = JSON.parse(tagsJson);
-    return Array.isArray(tags) ? tags : [];
-  } catch {
-    return [];
-  }
-}
 
 const isTripTag = (tag: unknown): tag is string => typeof tag === 'string' && tag.startsWith(PREFIX);
 

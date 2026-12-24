@@ -10,6 +10,7 @@ import { Pencil, Plus, Wallet, X } from 'lucide-react';
 import { Card, EmptyState, Header, Money, Screen, SectionTitle, StatPair, TransactionItem } from '@/components/ui';
 import { MenuRow } from '@/components/settings-parts';
 import { moveItem } from '@/core/reorder';
+import { spendMinor } from '@/core/spending-detail';
 import type { AccountRow } from '@/core/types';
 import { accountDisplays, type AccountDisplay } from '@/lib/balances';
 import { useSwipeDownDismiss } from '@/components/swipe-down-dismiss';
@@ -27,8 +28,8 @@ function AccountDetails({ display }: { display: AccountDisplay }) {
   const accountName = (id: string | null) => accounts.find((a: AccountRow) => a.id === id)?.name;
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString();
   const spentThisMonth = transactions
-    .filter(t => t.account_id === account.id && t.review_status === 'confirmed' && t.occurred_at >= monthStart)
-    .reduce((sum, t) => sum + (t.direction === 'expense' ? t.amount_minor : t.direction === 'refund' ? -t.amount_minor : 0), 0);
+    .filter(t => t.account_id === account.id && t.occurred_at >= monthStart)
+    .reduce((sum, t) => sum + (spendMinor(t, account.currency) ?? 0), 0);
   return (
     <div className="animate-[fade-up_.25s_ease-out]">
       <div className="mt-5">

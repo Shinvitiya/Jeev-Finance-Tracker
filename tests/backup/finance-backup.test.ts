@@ -74,6 +74,6 @@ describe('transactionsCsv', () => {
   it('uses names, quotes commas and disarms formulas', () => {
     const csv = transactionsCsv([tx({ merchant: '=HYPERLINK("x")', notes: 'rice, dhal' })], [account()], DEFAULT_CATEGORIES);
     assert.ok(csv.startsWith('\uFEFFDate,Time,Type'));
-    assert.match(csv, /expense,"'=HYPERLINK\(""x""\)",Groceries,Daily,,1250\.75,LKR,confirmed,"rice, dhal",\r\n$/);
+    assert.match(csv, /expense,"'=HYPERLINK\(""x""\)",Groceries,Daily,,1250\.75,LKR,confirmed,"rice, dhal",,\r\n$/);
   });
 });

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { formatLocalDate, todayLocal } from '@/core/local-date';
 import { isArrival } from '@/core/ious';
 import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
+import { splitInput, splitProblem, unpaidShares } from '@/core/split';
 import { suggestTransactions, type PastTransaction } from '@/core/suggestions';
 import { tripOf } from '@/core/trips';
 import type { Direction, TransactionRow } from '@/core/types';
@@ -16,6 +17,7 @@ import { DateField } from './date-picker';
 import { useFinance } from './finance-provider';
 import { Chip, inputClass, Label } from './form-parts';
 import { MerchantLogo } from './logos';
+import { readSplit, splitDraft, SplitFields } from './split-fields';
 import { useSwipeToClose } from './swipe-to-close';
 import { TabLink, useGoBack } from './tab-history';
 import { TemplateLine, TemplatePicker } from './template-picker';
@@ -39,7 +41,7 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
   const goBack = useGoBack();
   const [start] = useState(() => (existing ? null : waitingStart()));
   useEffect(startTaken, []);
-  const { accounts, categories, transactions, costTemplates, saveTransaction, deleteTransaction } = useFinance();
+  const { accounts, categories, transactions, ious, costTemplates, saveTransaction, deleteTransaction } = useFinance();
   const { confirm, dialog } = useConfirm();
   // Money lent that came back: one account, which it went into rather than out of.
   const arrival = existing !== undefined && isArrival(existing);
@@ -53,6 +55,7 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
   const [categoryId, setCategoryId] = useState<string | null>(existing?.category_id ?? null);
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [trip, setTrip] = useState<string | null>(existing ? tripOf(existing) : null);
+  const [split, setSplit] = useState(() => splitDraft(existing ? splitInput(existing, ious) : null));
   const originalDate = existing ? formatLocalDate(new Date(existing.occurred_at)) : todayLocal();
   const [date, setDate] = useState(originalDate);
   const [error, setError] = useState<string | null>(null);
@@ -97,18 +100,22 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
     if (mode !== 'card_payment' && !merchant.trim()) return setError(`Enter a ${nameLabel.toLowerCase()}`);
     if (mode === 'card_payment' && (!accountId || !cardId)) return setError('Choose the account you paid from and the card you paid');
     if (date !== originalDate && date > todayLocal()) return setError('Choose today or an earlier date');
+    const shares = mode === 'expense' ? readSplit(split, minor) : null;
+    const problem = splitProblem(minor, shares, existing, ious);
+    if (problem) return setError(problem);
     saveTransaction({
       id: existing?.id, amountMinor: minor, direction, merchant: merchant.trim() || 'Credit card payment',
       accountId: into ? null : accountId, transferAccountId: into ? accountId : mode === 'card_payment' ? cardId : null, currency: foreign ? 'LKR' : undefined,
-      categoryId: mode === 'card_payment' ? null : categoryId, notes: notes.trim() || null, date: date === originalDate ? undefined : date, trip: hasTrip ? trip : null,
+      categoryId: mode === 'card_payment' ? null : categoryId, notes: notes.trim() || null, date: date === originalDate ? undefined : date, trip: hasTrip ? trip : null, split: shares,
     });
     goBack();
   }
 
   function remove() {
     if (!existing) return;
+    const owing = unpaidShares(existing, ious).map(i => i.person);
     confirm({
-      title: 'Delete this transaction?', body: 'This cannot be undone.', confirmLabel: 'Delete', destructive: true,
+      title: 'Delete this transaction?', body: owing.length ? `What ${new Intl.ListFormat('en').format(owing)} ${owing.length === 1 ? 'owes' : 'owe'} you for it is deleted too. This cannot be undone.` : 'This cannot be undone.', confirmLabel: 'Delete', destructive: true,
       onConfirm: () => goBack(() => deleteTransaction(existing.id)),
     });
   }
@@ -191,6 +198,8 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
               onToggle={id => chooseCategory(id === categoryId ? null : id)} onClear={() => chooseCategory(null)} />
           </div>
         )}
+
+        {mode === 'expense' ? <SplitFields value={split} onChange={value => { setSplit(value); setError(null); }} totalMinor={parseMoney(amount) ?? 0} /> : null}
 
         {hasTrip ? <TripPicker value={trip} onChange={setTrip} /> : null}
 

@@ -1,8 +1,11 @@
 'use client';
 
+import { ChevronRight } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { iouProblem, outstandingMinor, paidMinor, parsePayments, type IouInput } from '@/core/ious';
 import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
+import { splitBill } from '@/core/split';
 import type { IouKind, IouPayment, IouRow } from '@/core/types';
 import { useConfirm } from './confirm-dialog';
 import { DoneButton } from './done-button';
@@ -31,8 +34,8 @@ const COPY: Record<IouKind, { who: string; placeholder: string; account: string;
 
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
-/** Part or full payment of an IOU, and the list of payments so far. */
-function Payments({ iou }: { iou: IouRow }) {
+/** Part or full payment of an IOU, and the list of payments so far. `shared` is for someone's part of a bill, which is never income. */
+function Payments({ iou, shared }: { iou: IouRow; shared: boolean }) {
   const { accounts, transactions, payIou, undoIouPayment } = useFinance();
   const { confirm, dialog } = useConfirm();
   const left = outstandingMinor(iou);
@@ -44,7 +47,7 @@ function Payments({ iou }: { iou: IouRow }) {
   const [accountId, setAccountId] = useState<string | null>(() => (pickable.find(a => a.id === iou.account_id) ?? pickable.find(a => a.is_default))?.id ?? null);
   const [log, setLog] = useState(lent);
   // Money a client owes is income once it arrives. A friend paying you back is not.
-  const [income, setIncome] = useState(lent && iou.account_id == null);
+  const [income, setIncome] = useState(lent && !shared && iou.account_id == null);
   const [error, setError] = useState<string | null>(null);
   const accountName = (id: string | null) => accounts.find(a => a.id === id)?.name ?? 'No account';
 
@@ -112,8 +115,8 @@ function Payments({ iou }: { iou: IouRow }) {
             <>
               <Label>Received into</Label>
               <div className="mb-5"><AccountChips accounts={pickable} value={accountId} onChange={id => { setAccountId(id); setError(null); }} /></div>
-              <SwitchRow checked={income} onChange={value => { setIncome(value); setError(null); }} title="Count as income"
-                body={income ? 'Adds to what you earned this month. Right for a client paying you.' : 'Your own money coming back, so what you earned stays the same'} />
+              {shared ? null : <SwitchRow checked={income} onChange={value => { setIncome(value); setError(null); }} title="Count as income"
+                body={income ? 'Adds to what you earned this month. Right for a client paying you.' : 'Your own money coming back, so what you earned stays the same'} />}
             </>
           ) : null}
           {error ? <p role="alert" className="mb-3 text-sm text-expense">{error}</p> : null}
@@ -130,7 +133,7 @@ function Payments({ iou }: { iou: IouRow }) {
  */
 export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind?: IouKind }) {
   const goBack = useGoBack();
-  const { accounts, saveIou, deleteIou } = useFinance();
+  const { accounts, transactions, saveIou, deleteIou } = useFinance();
   const { confirm, dialog } = useConfirm();
   const [kind, setKind] = useState<IouKind>(existing?.kind ?? fixedKind ?? 'lent');
   const [person, setPerson] = useState(existing?.person ?? '');
@@ -141,6 +144,8 @@ export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind
   const [error, setError] = useState<string | null>(null);
   const pickable = accounts.filter(a => a.type !== 'credit' && !a.is_archived);
   const copy = COPY[kind];
+  // Someone's part of a bill. The bill says how much it is and which account paid.
+  const bill = existing ? splitBill(transactions, existing.id) : undefined;
 
   useSwipeToClose(goBack);
 
@@ -161,7 +166,7 @@ export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind
   function remove() {
     if (!existing) return;
     confirm({
-      title: `Delete ${existing.person}?`, body: 'This removes it from your list. What it already logged in Activity stays there.',
+      title: `Delete ${existing.person}?`, body: bill && outstandingMinor(existing) > 0 ? `The ${formatMoney(outstandingMinor(existing), existing.currency)} still owed for ${bill.merchant} will count as your own spending.` : 'This removes it from your list. What it already logged in Activity stays there.',
       confirmLabel: 'Delete', destructive: true,
       onConfirm: () => goBack(() => deleteIou(existing.id)),
     });
@@ -171,12 +176,12 @@ export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind
     <Screen>
       {dialog}
       <SheetHeader title={existing ? existing.person : 'New IOU'} onClose={goBack} />
-      {existing ? <Payments iou={existing} /> : null}
+      {existing ? <Payments iou={existing} shared={bill !== undefined} /> : null}
 
       <form onSubmit={save} noValidate>
         {existing ? <h2 className="mb-4 text-sm font-medium">Details</h2> : null}
         {/* The direction can't change once something has been paid: the payments mean the other way round. */}
-        {!fixedKind && (!existing || parsePayments(existing.payments_json).length === 0) ? (
+        {!fixedKind && !bill && (!existing || parsePayments(existing.payments_json).length === 0) ? (
           <>
             <Label>Type</Label>
             <div className="mb-5 flex gap-2">{KINDS.map(k => <Chip key={k.value} selected={kind === k.value} onClick={() => setKind(k.value)}>{k.label}</Chip>)}</div>
@@ -186,12 +191,22 @@ export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind
         <Label htmlFor="iou-person">{copy.who}</Label>
         <input id="iou-person" value={person} onChange={e => setPerson(e.target.value)} placeholder={copy.placeholder} autoFocus={!existing} className={inputClass} />
 
+        {bill ? (
+          <Link href={`/transaction/${bill.id}`} className="mb-5 flex items-center gap-3 rounded-xl bg-surface px-3 py-2.5 transition-colors active:bg-surface-alt">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm text-ink">Share of {bill.merchant}</span>
+              <span className="mt-0.5 block text-xs text-muted">{shortDate(bill.occurred_at)} · Change the split there</span>
+            </span>
+            <ChevronRight size={16} aria-hidden className="shrink-0 text-subtle" />
+          </Link>
+        ) : <>
         <Label htmlFor="iou-amount">Amount (LKR)</Label>
         <input id="iou-amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" className={`${inputClass} text-xl font-medium tabular-nums`} />
 
         <Label>{copy.account}</Label>
         <div className="mb-2"><AccountChips accounts={pickable} value={accountId} onChange={setAccountId} /></div>
         <p className="mb-5 px-0.5 text-xs leading-relaxed text-muted">{copy.accountHint}</p>
+        </>}
 
         <Label htmlFor="iou-due">Due date (optional)</Label>
         <DateField id="iou-due" value={dueDate} onChange={setDueDate} placeholder="No due date" clearable />
@@ -199,7 +214,7 @@ export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind
         <Label htmlFor="iou-note">Note (optional)</Label>
         <textarea id="iou-note" value={note} onChange={e => setNote(e.target.value)} placeholder="What it was for" rows={2} className={inputClass} />
 
-        <p className="mb-5 text-xs leading-relaxed text-muted">Money you lend isn’t counted as spending, and getting it back isn’t income unless you say so when you mark it received.</p>
+        <p className="mb-5 text-xs leading-relaxed text-muted">{bill ? `Only your own share of ${bill.merchant} counts as spending, and getting this back isn’t income.` : 'Money you lend isn’t counted as spending, and getting it back isn’t income unless you say so when you mark it received.'}</p>
 
         {error ? <p role="alert" className="mb-4 text-sm text-expense">{error}</p> : null}
         <button type="submit" className="h-11 w-full rounded-xl bg-ink text-sm font-medium text-background transition-transform active:scale-[.98]">{existing ? 'Save changes' : 'Save'}</button>

@@ -1,6 +1,7 @@
 import { ChevronRight, CreditCard, X, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { isArrival } from '@/core/ious';
+import { ownShare, splitOf } from '@/core/split';
 import { moneyParts } from '@/core/money';
 import type { CategoryRow, TransactionRow } from '@/core/types';
 import { isTabRoot, pathOf } from '@/core/tabs';
@@ -132,7 +133,10 @@ export function TransactionItem({ item, category, account, transferAccount }: { 
         </p>
         <p className="truncate text-xs text-muted">{subtitle}</p>
       </div>
-      <Money minor={item.amount_minor} currency={item.currency} className={`text-sm font-medium ${positive ? 'text-income' : 'text-ink'}`} />
+      <span className="shrink-0 text-right">
+        <Money minor={item.amount_minor} currency={item.currency} className={`text-sm font-medium ${positive ? 'text-income' : 'text-ink'}`} />
+        {splitOf(item) ? <span className="block text-xs text-subtle">Yours <Money minor={ownShare(item)} currency={item.currency} /></span> : null}
+      </span>
     </Link>
   );
 }

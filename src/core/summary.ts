@@ -1,13 +1,14 @@
 import { budgetPeriod, monthBounds } from './dates';
 import { inRange, type DateRange } from './period';
+import { ownShare } from './split';
 import type { BudgetProgress, BudgetRow, CategoryRow, PeriodSummary, TransactionRow, YearFlowPoint } from './types';
 
 /** The category shown as "Misc". Spending with no category at all is counted under it, so the two aren't listed apart. */
 export const MISC_CATEGORY_ID = 'system.uncategorized';
 
-/** Spending effect of a transaction: expenses add, refunds subtract, everything else is ignored. */
+/** Spending effect of a transaction: expenses add your share of them, refunds subtract, everything else is ignored. */
 function spendMinor(t: TransactionRow): number {
-  if (t.direction === 'expense') return t.amount_minor;
+  if (t.direction === 'expense') return ownShare(t);
   if (t.direction === 'refund') return -t.amount_minor;
   return 0;
 }
@@ -27,7 +28,7 @@ export function periodSummary(transactions: TransactionRow[], categories: Catego
   const { start, end } = range;
   const inPeriod = transactions.filter(t => t.currency === currency && inRange(t.occurred_at, range));
   const confirmed = inPeriod.filter(t => t.review_status === 'confirmed');
-  const sum = (direction: TransactionRow['direction']) => confirmed.filter(t => t.direction === direction).reduce((total, t) => total + t.amount_minor, 0);
+  const sum = (direction: TransactionRow['direction']) => confirmed.filter(t => t.direction === direction).reduce((total, t) => total + (direction === 'expense' ? spendMinor(t) : t.amount_minor), 0);
   const incomeMinor = sum('income');
   const expenseMinor = sum('expense');
   const refundMinor = sum('refund');

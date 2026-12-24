@@ -75,6 +75,7 @@ You run your own copy: your own database, your own sign-ins, your own address. *
 - **Wallet.** Bank accounts, cards and cash as a stack of cards. Credit cards show what you owe and what is left of the limit.
 - **Balance check.** Enter what your bank says you have and see how far off Jeev is. It points to likely causes, such as an entry logged twice or one still waiting for review. You can then add what is missing or use the bank's figure.
 - **Recurring.** Subscriptions and instalment plans, with what is due next and what is still to be paid this month.
+- **Split a bill.** Turn on **Split this bill** on an expense, add the people sharing it, and divide it equally or type what each one owes. Each person goes straight into To receive, and only your own share counts as spending.
 - **To receive and To pay back.** Money you lent or borrowed, including part payments. When you're paid, log it to the account it went into, as income or as your own money coming back.
 
 **Your data**

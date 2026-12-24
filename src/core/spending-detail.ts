@@ -1,4 +1,5 @@
 import { inRange, type DateRange } from './period';
+import { ownShare } from './split';
 import { MISC_CATEGORY_ID } from './summary';
 import type { TransactionRow } from './types';
 
@@ -10,7 +11,7 @@ const merchantKey = (name: string) => name.trim().toLowerCase();
 /** What a transaction adds to spending, by the same rules as the month summary, so the figures always agree with Insights. */
 export function spendMinor(t: TransactionRow, currency: string): number | null {
   if (t.review_status !== 'confirmed' || t.currency !== currency) return null;
-  if (t.direction === 'expense') return t.amount_minor;
+  if (t.direction === 'expense') return ownShare(t);
   if (t.direction === 'refund') return -t.amount_minor;
   return null;
 }

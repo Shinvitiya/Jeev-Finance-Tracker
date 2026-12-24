@@ -9,11 +9,12 @@ import { buildIou, iouProblem, paidMinor, recordPayment, removePayment, type Iou
 import { removeAccount } from '@/core/new-account';
 import { withBudget, withoutBudget } from '@/core/new-budget';
 import { orderByIds } from '@/core/reorder';
+import { applySplit, closeShare, splitInput, splitProblem, unpaidShares, type SplitInput } from '@/core/split';
 import { confirmTransaction } from '@/core/review';
 import { periodOf, type Period } from '@/core/period';
 import { pageTransactions, type TransactionPage, type TransactionQuery } from '@/core/transaction-pages';
 import { knownTripName, renameTrip as renamed, setTrip as withTripSet, tripOf, withTrip } from '@/core/trips';
-import type { AccountRow, BudgetCategoryRow, BudgetRow, CategoryRow, CostTemplateItem, Direction, TransactionRow } from '@/core/types';
+import type { AccountRow, BudgetCategoryRow, BudgetRow, CategoryRow, CostTemplateItem, Direction, IouRow, TransactionRow } from '@/core/types';
 import { DEFAULT_CATEGORIES } from '@/lib/categories';
 import { emptyFinanceData, type FinanceData } from '@/lib/finance-data';
 import { AppSkeleton } from './skeleton';
@@ -34,6 +35,8 @@ export interface TransactionInput {
   date?: string;
   /** The trip or event it belongs to, or null for none. Without it an edited transaction keeps the one it has. */
   trip?: string | null;
+  /** Who shares the bill, or null when it is all yours. Without it an edited expense keeps the split it has. */
+  split?: SplitInput | null;
 }
 
 interface FinanceState extends FinanceData {
@@ -44,9 +47,10 @@ interface FinanceState extends FinanceData {
   period: Period;
   setPeriod: (period: Period) => void;
   saveTransaction: (input: TransactionInput) => void;
+  /** Deletes a transaction, and with it what people still owe for their share of it. */
   deleteTransaction: (id: string) => void;
-  /** Puts back a transaction that was just deleted, as it was. */
-  restoreTransaction: (row: TransactionRow) => void;
+  /** Puts back a transaction that was just deleted, as it was, with the shares that went with it. */
+  restoreTransaction: (row: TransactionRow, shares?: readonly IouRow[]) => void;
   /** Marks a transaction waiting for review as confirmed, as it is. */
   confirmTransaction: (id: string) => void;
   /** Puts transactions in a trip, moving them from any other, or takes them out of theirs with null. All of them in one save. */
@@ -67,7 +71,7 @@ interface FinanceState extends FinanceData {
   deleteBudget: (id: string) => void;
   /** Adds money lent or borrowed, or replaces the one with this id. Does nothing if the details are invalid. */
   saveIou: (input: IouInput, id?: string) => void;
-  /** Removes an IOU. Income it already created stays in Activity. */
+  /** Removes an IOU. Income it already created stays in Activity. What was still owed on a split bill becomes your spending. */
   deleteIou: (id: string) => void;
   /** Records a full or part payment. With `log` (a "to receive" IOU only) it also adds its transaction, as income or as money coming back. */
   payIou: (id: string, payment: { amountMinor: number; accountId: string | null; log: boolean; countAsIncome: boolean }) => void;
@@ -158,7 +162,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       const moved = input.date && input.date !== formatLocalDate(new Date(wasAt));
       const oldTags = existing?.tags_json ?? '[]';
       const tags = input.trip === undefined ? oldTags : withTrip(oldTags, input.trip && knownTripName(current.transactions, input.trip));
-      const row: TransactionRow = {
+      const edited: TransactionRow = {
         id: existing?.id ?? newId(),
         account_id: input.accountId, amount_minor: input.amountMinor, currency: input.currency ?? existing?.currency ?? 'LKR', direction: input.direction,
         merchant: input.merchant, description: existing?.description ?? null,
@@ -168,18 +172,31 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         review_status: 'confirmed', notes: input.notes, tags_json: tags, linked_transfer_id: null,
         transfer_account_id: input.direction === 'transfer' ? input.transferAccountId : null, recurring_id: null, bank_name: existing?.bank_name ?? accountBank,
       };
+      const split = input.direction !== 'expense' ? null : input.split === undefined ? (existing ? splitInput(existing, current.ious) : null) : input.split;
+      if (splitProblem(input.amountMinor, split, existing, current.ious)) return current;
+      const { transaction: row, ious } = applySplit(edited, split, existing, current.ious, newId);
       const transactions = existing ? current.transactions.map(t => (t.id === row.id ? row : t)) : [row, ...current.transactions];
-      return { ...current, transactions };
+      return { ...current, transactions, ious };
     });
   }, []);
 
   const deleteTransaction = useCallback((id: string) => {
-    setData(current => current && { ...current, transactions: current.transactions.filter(t => t.id !== id) });
+    setData(current => {
+      const row = current?.transactions.find(t => t.id === id);
+      if (!current || !row) return current;
+      const shares = new Set(unpaidShares(row, current.ious).map(i => i.id));
+      return { ...current, transactions: current.transactions.filter(t => t.id !== id), ious: shares.size ? current.ious.filter(i => !shares.has(i.id)) : current.ious };
+    });
   }, []);
 
-  const restoreTransaction = useCallback((row: TransactionRow) => {
+  const restoreTransaction = useCallback((row: TransactionRow, shares: readonly IouRow[] = []) => {
     // Stamped as a new change, so it wins over the deletion if that has already been synced.
-    setData(current => current && { ...current, transactions: [{ ...row, updated_at: new Date().toISOString() }, ...current.transactions.filter(t => t.id !== row.id)] });
+    const updated_at = new Date().toISOString();
+    setData(current => current && {
+      ...current,
+      transactions: [{ ...row, updated_at }, ...current.transactions.filter(t => t.id !== row.id)],
+      ious: shares.length ? [...shares.map(i => ({ ...i, updated_at })), ...current.ious.filter(i => !shares.some(s => s.id === i.id))] : current.ious,
+    });
   }, []);
 
   const confirm = useCallback((id: string) => {
@@ -239,7 +256,11 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const deleteIou = useCallback((id: string) => {
-    setData(current => current && { ...current, ious: current.ious.filter(i => i.id !== id) });
+    setData(current => {
+      const iou = current?.ious.find(i => i.id === id);
+      if (!current || !iou) return current;
+      return { ...current, ious: current.ious.filter(i => i.id !== id), transactions: closeShare(current.transactions, iou, new Date().toISOString()) };
+    });
   }, []);
 
   const payIou = useCallback((id: string, payment: { amountMinor: number; accountId: string | null; log: boolean; countAsIncome: boolean }) => {
