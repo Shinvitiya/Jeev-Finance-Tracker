@@ -67,39 +67,39 @@ export default function AiSettings() {
   return (
     <Screen>
       {dialog}
-      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-[13px] text-muted"><ChevronLeft size={16} />Settings</Link>
+      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-sm text-muted"><ChevronLeft size={16} />Settings</Link>
       <Header title="AI help" />
 
       {signIn === 'signed-out' ? (
-        <Card><p className="text-[13px] text-muted">Sign in to add a Gemini key.</p></Card>
+        <Card><p className="text-sm text-muted">Sign in to add a Gemini key.</p></Card>
       ) : (
         <>
           <Card className="mb-4">
             <div className="flex items-center gap-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-alt"><KeyRound size={20} className="text-muted" /></span>
               <div className="min-w-0 flex-1">
-                <p className="text-[15px] font-medium">Gemini</p>
-                <p className="text-[12px] text-muted">{status === null ? 'Checking…' : connected ? 'Your own key from Google AI Studio' : 'Not connected'}</p>
+                <p className="text-base font-medium">Gemini</p>
+                <p className="text-xs text-muted">{status === null ? 'Checking…' : connected ? 'Your own key from Google AI Studio' : 'Not connected'}</p>
               </div>
               {connected ? (
-                <span className="flex items-center gap-1 rounded-full bg-surface-alt px-2.5 py-1 text-[12px] font-medium text-income"><Check size={12} />Connected</span>
+                <span className="flex items-center gap-1 rounded-full bg-surface-alt px-2.5 py-1 text-xs font-medium text-income"><Check size={12} />Connected</span>
               ) : null}
             </div>
             {connected ? (
               <div className="mt-4 flex items-center justify-between rounded-xl border border-transparent bg-surface px-3 py-2.5">
-                <span className="font-mono text-[13px] text-muted">•••• •••• •••• {status?.hint}</span>
-                <button type="button" disabled={busy} onClick={askRemove} className="text-[13px] font-medium text-expense disabled:opacity-50">Remove</button>
+                <span className="font-mono text-sm text-muted">•••• •••• •••• {status?.hint}</span>
+                <button type="button" disabled={busy} onClick={askRemove} className="text-sm font-medium text-expense disabled:opacity-50">Remove</button>
               </div>
             ) : null}
           </Card>
 
           <SectionTitle title={connected ? 'Replace key' : 'Add your key'} />
           <Card>
-            <label htmlFor="gemini-key" className="mb-1.5 block text-[12px] font-medium text-muted">API key</label>
+            <label htmlFor="gemini-key" className="mb-1.5 block text-xs font-medium text-muted">API key</label>
             <div className="mb-3 flex items-center rounded-xl border border-transparent bg-surface focus-within:border-ink/30">
               <input id="gemini-key" type={visible ? 'text' : 'password'} autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false}
                 value={key} onChange={e => setKey(e.target.value)} placeholder="AIza…"
-                className="h-11 min-w-0 flex-1 bg-transparent px-3 font-mono text-[13px] text-ink outline-none" />
+                className="h-11 min-w-0 flex-1 bg-transparent px-3 font-mono text-sm text-ink outline-none" />
               <button type="button" onClick={() => setVisible(v => !v)} aria-label={visible ? 'Hide key' : 'Show key'} className="flex size-11 items-center justify-center text-muted">
                 {visible ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
@@ -108,11 +108,11 @@ export default function AiSettings() {
               </button>
             </div>
             <button type="button" disabled={busy || key.trim().length < 20} onClick={() => void save()}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent text-[14px] font-medium text-accent-ink disabled:opacity-50">
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-medium text-accent-ink disabled:opacity-50">
               {busy ? <><Loader2 size={16} className="animate-spin" />Checking with Google…</> : connected ? 'Check and replace' : 'Check and save'}
             </button>
-            {note ? <p role={note.tone === 'error' ? 'alert' : 'status'} className={`mt-3 text-[12px] leading-relaxed ${note.tone === 'error' ? 'text-expense' : 'text-muted'}`}>{note.text}</p> : null}
-            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" className="mt-3 flex w-fit items-center gap-1 text-[13px] text-accent">
+            {note ? <p role={note.tone === 'error' ? 'alert' : 'status'} className={`mt-3 text-xs leading-relaxed ${note.tone === 'error' ? 'text-expense' : 'text-muted'}`}>{note.text}</p> : null}
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" className="mt-3 flex w-fit items-center gap-1 text-sm text-accent">
               Get a free key from Google AI Studio<ExternalLink size={12} />
             </a>
           </Card>
@@ -121,10 +121,10 @@ export default function AiSettings() {
           <Card>
             <ul className="space-y-2.5">
               {USES.map(text => (
-                <li key={text} className="flex items-start gap-2.5 text-[13px]"><Check size={15} className="mt-0.5 shrink-0 text-income" />{text}</li>
+                <li key={text} className="flex items-start gap-2.5 text-sm"><Check size={15} className="mt-0.5 shrink-0 text-income" />{text}</li>
               ))}
             </ul>
-            <p className="mt-4 flex items-start gap-2 border-t border-line pt-3 text-[12px] leading-relaxed text-muted">
+            <p className="mt-4 flex items-start gap-2 border-t border-line pt-3 text-xs leading-relaxed text-muted">
               <ShieldCheck size={15} className="mt-0.5 shrink-0" />
               Your key is stored encrypted on Jeev’s server and never shown again. Only messages that contain an amount of money are sent to Google, never passwords or codes.
             </p>

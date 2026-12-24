@@ -108,7 +108,7 @@ export function dueLabel(due: string, today: string): { text: string; tone: DueT
 /** A date as "12 Dec", with the year added when it isn't this year's. */
 export function formatDay(date: string, today: string): string {
   const sameYear = parseLocalDate(date).getFullYear() === parseLocalDate(today).getFullYear();
-  return new Intl.DateTimeFormat('en-LK', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(parseLocalDate(date));
+  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }) }).format(parseLocalDate(date));
 }
 
 export interface BillInput {

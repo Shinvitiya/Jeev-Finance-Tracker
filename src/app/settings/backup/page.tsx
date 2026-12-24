@@ -26,10 +26,10 @@ function describeCounts(counts: RestoreCounts): string {
 function Action({ icon: Icon, title, body, busy, disabled, onClick }: { icon: LucideIcon; title: string; body: string; busy: boolean; disabled: boolean; onClick: () => void }) {
   return (
     <button type="button" disabled={disabled} onClick={onClick} className="flex w-full items-center gap-3 py-3 text-left disabled:opacity-50">
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-surface-alt">{busy ? <Loader2 size={16} className="animate-spin text-muted" /> : <Icon size={16} className="text-muted" />}</span>
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-alt">{busy ? <Loader2 size={16} className="animate-spin text-muted" /> : <Icon size={16} className="text-muted" />}</span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[14px]">{title}</span>
-        <span className="block text-[12px] text-muted">{body}</span>
+        <span className="block text-sm">{title}</span>
+        <span className="block text-xs text-muted">{body}</span>
       </span>
     </button>
   );
@@ -63,7 +63,7 @@ export default function BackupPage() {
       const { openBackup, restoreBackup } = await import('@/backup/finance-backup');
       const backup: OpenedBackup = openBackup(new Uint8Array(await file.arrayBuffer()), categories);
       const summary = describeCounts(restoreBackup(data, backup.data, new Date()).counts);
-      const made = new Date(backup.exportedAt).toLocaleDateString('en-LK', { day: 'numeric', month: 'long', year: 'numeric' });
+      const made = new Date(backup.exportedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
       if (!summary) setResult({ tone: 'ok', text: `Everything in this backup from ${made} is already here.` });
       else confirm({
         title: 'Restore this backup?', body: `Made on ${made}. This adds ${summary}. What you already have stays as it is.`, confirmLabel: 'Restore',
@@ -79,7 +79,7 @@ export default function BackupPage() {
   return (
     <Screen>
       {dialog}
-      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-[13px] text-muted"><ChevronLeft size={16} />Settings</Link>
+      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-sm text-muted"><ChevronLeft size={16} />Settings</Link>
       <Header title="Backup and export" />
 
       <SectionTitle title="Save a copy" />
@@ -100,7 +100,7 @@ export default function BackupPage() {
           }} />
       </Card>
 
-      {result ? <p role={result.tone === 'error' ? 'alert' : 'status'} className={`mt-4 px-1 text-[13px] ${result.tone === 'error' ? 'text-expense' : 'text-muted'}`}>{result.text}</p> : null}
+      {result ? <p role={result.tone === 'error' ? 'alert' : 'status'} className={`mt-4 px-1 text-sm ${result.tone === 'error' ? 'text-expense' : 'text-muted'}`}>{result.text}</p> : null}
     </Screen>
   );
 }

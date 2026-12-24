@@ -11,7 +11,7 @@ export { OTHER_BANK };
 const OPTIONS: { value: string; label: string }[] = [...BANKS.map(bank => ({ value: bank.name, label: bank.name })), { value: OTHER_BANK, label: 'Other bank' }];
 
 function OtherMark() {
-  return <span className="flex size-[22px] shrink-0 items-center justify-center rounded-md bg-surface-alt text-muted"><Building2 size={14} /></span>;
+  return <span className="flex size-[22px] shrink-0 items-center justify-center rounded-lg bg-surface-alt text-muted"><Building2 size={14} /></span>;
 }
 
 /**
@@ -65,7 +65,7 @@ export function BankPicker({ id, value, onChange }: { id?: string; value: string
   return (
     <div ref={rootRef} className="relative mb-5">
       <button ref={buttonRef} id={id} type="button" aria-haspopup="listbox" aria-expanded={open} aria-controls={listId} onClick={() => setOpen(o => !o)}
-        className={`flex h-11 w-full items-center gap-2.5 rounded-lg border bg-surface px-3 text-left text-[14px] outline-none transition-colors ${open ? 'border-accent' : 'border-line focus-visible:border-accent'}`}>
+        className={`flex h-11 w-full items-center gap-2.5 rounded-lg border bg-surface px-3 text-left text-sm outline-none transition-colors ${open ? 'border-accent' : 'border-line focus-visible:border-accent'}`}>
         {selected && selected.value !== OTHER_BANK ? <BankLogo bankName={selected.value} size={22} /> : <OtherMark />}
         <span className={`flex-1 truncate ${selected ? 'text-ink' : 'text-subtle'}`}>{selected?.label ?? 'Choose a bank'}</span>
         <ChevronDown size={16} className={`text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
@@ -79,7 +79,7 @@ export function BankPicker({ id, value, onChange }: { id?: string; value: string
               <li key={option.value} role="option" aria-selected={isSelected} tabIndex={-1}
                 onClick={() => pick(option.value)}
                 onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(option.value); } }}
-                className="flex h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-[14px] text-ink outline-none hover:bg-surface-alt focus:bg-surface-alt">
+                className="flex h-11 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-sm text-ink outline-none hover:bg-surface-alt focus:bg-surface-alt">
                 {option.value === OTHER_BANK ? <OtherMark /> : <BankLogo bankName={option.value} size={22} />}
                 <span className="flex-1 truncate">{option.label}</span>
                 {isSelected ? <Check size={16} className="text-accent" /> : null}

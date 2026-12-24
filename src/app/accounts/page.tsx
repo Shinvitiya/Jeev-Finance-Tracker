@@ -2,59 +2,20 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { BankCard } from '@/components/bank-card';
 import { useFinance } from '@/components/finance-provider';
 import { LinkedPage } from '@/components/linked-page';
-import { bankCardTheme, BankWordmark, CardNetworkMark } from '@/components/logos';
-import { Pencil, Plus, X } from 'lucide-react';
-import { Card, EmptyState, Header, Money, Screen, StatPair, TransactionItem } from '@/components/ui';
+import { Pencil, Plus, Wallet, X } from 'lucide-react';
+import { Card, EmptyState, Header, Money, Screen, SectionTitle, StatPair, TransactionItem } from '@/components/ui';
 import { moveItem } from '@/core/reorder';
 import type { AccountRow } from '@/core/types';
 import { accountDisplays, type AccountDisplay } from '@/lib/balances';
 import { useSwipeDownDismiss } from '@/components/swipe-down-dismiss';
 import { shiftedSlot, useCardReorder } from '@/components/use-card-reorder';
 
-const TYPE_LABEL: Record<string, string> = { savings: 'Savings', current: 'Current', debit: 'Debit', credit: 'Credit', cash: 'Cash', other: 'Account' };
-
 const CARD_RATIO = 1.586; // ISO/IEC 7810 ID-1, the shape of every bank card
 /** How much of each stacked card peeks out, as a fraction of the card's height. */
 const PEEK = 0.24;
-
-function BankCard({ display }: { display: AccountDisplay }) {
-  const { account, amountMinor } = display;
-  const ending = account.card_last_four ?? account.last_four;
-  const theme = bankCardTheme(account.bank_name);
-  const ink = theme.dark ? 'text-white' : 'text-[#111]';
-  const soft = theme.dark ? 'text-white/60' : 'text-black/50';
-  return (
-    <div
-      className={`relative size-full overflow-hidden rounded-[14px] px-4 pb-4 pt-3.5 shadow-[0_-1px_0_rgba(255,255,255,.12)_inset,0_10px_30px_rgba(0,0,0,.5)] ${ink}`}
-      style={{ backgroundColor: theme.background }}
-    >
-      <div className={`pointer-events-none absolute inset-0 ${theme.dark ? 'bg-[linear-gradient(160deg,rgba(255,255,255,.10),transparent_40%)]' : 'bg-[linear-gradient(160deg,rgba(255,255,255,.7),transparent_45%)]'}`} aria-hidden />
-      <div className="relative flex h-full flex-col justify-between">
-        <div className="flex h-9 items-center justify-between gap-3">
-          <BankWordmark bankName={account.bank_name} dark={theme.dark} />
-          <span className="text-right">
-            <span className="block font-mono text-[14px] tabular-nums">{amountMinor == null ? '—' : <Money minor={amountMinor} />}</span>
-            <span className={`block text-[11px] ${soft}`}>{display.label}</span>
-          </span>
-        </div>
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            {/* Cash cards already say "Cash" at the top, so skip the repeated name and type. */}
-            {account.type !== 'cash' ? (
-              <>
-                <p className="text-[14px] font-medium">{account.name}</p>
-                <p className={`mt-0.5 text-[12px] ${soft}`}>{TYPE_LABEL[account.type]}{ending ? <span className="ml-2 font-mono tracking-[.14em]">•••• {ending}</span> : null}</p>
-              </>
-            ) : <p className={`text-[12px] ${soft}`}>Cash on hand</p>}
-          </div>
-          <CardNetworkMark network={account.card_network} dark={theme.dark} />
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function AccountDetails({ display }: { display: AccountDisplay }) {
   const { account, amountMinor, label, owedMinor, availableMinor } = display;
@@ -72,24 +33,23 @@ function AccountDetails({ display }: { display: AccountDisplay }) {
         <StatPair stats={credit ? [
           {
             label: 'Card balance', minor: owedMinor ?? 0, currency: account.currency,
-            note: availableMinor != null ? <p className="mt-1 text-[12px] text-muted"><Money minor={availableMinor} currency={account.currency} /> available</p> : null,
+            note: availableMinor != null ? <p className="mt-1 text-xs text-muted"><Money minor={availableMinor} currency={account.currency} /> available</p> : null,
           },
           {
             label: 'Credit limit', minor: account.credit_limit_minor ?? 0, currency: account.currency,
             note: (
               <>
                 <div className="mb-3 mt-2 h-1 rounded-full bg-surface-alt"><div className="h-1 rounded-full bg-expense" style={{ width: `${Math.min(100, ((owedMinor ?? 0) / Math.max(account.credit_limit_minor ?? 1, 1)) * 100)}%` }} /></div>
-                <Link href="/transaction/new" className="mt-auto flex h-9 items-center justify-center rounded-full bg-surface-alt text-[13px] font-medium text-ink hover:bg-line">Pay card</Link>
+                <Link href="/transaction/new" className="mt-auto flex h-9 items-center justify-center rounded-full bg-surface-alt text-sm font-medium text-ink hover:bg-line">Pay card</Link>
               </>
             ),
           },
         ] : [
-          { label, minor: amountMinor ?? 0, currency: account.currency, note: <p className="mt-1 text-[12px] text-muted">{account.bank_name ?? 'Cash on hand'}</p> },
-          { label: 'Spent this month', minor: spentThisMonth, currency: account.currency, note: <p className="mt-1 text-[12px] text-muted">From this account</p> },
+          { label, minor: amountMinor ?? 0, currency: account.currency, note: <p className="mt-1 text-xs text-muted">{account.bank_name ?? 'Cash on hand'}</p> },
+          { label: 'Spent this month', minor: spentThisMonth, currency: account.currency, note: <p className="mt-1 text-xs text-muted">From this account</p> },
         ]} />
       </div>
-      <Link href={`/accounts/${account.id}/edit`} className="mt-3 flex h-10 items-center justify-center gap-2 rounded-xl border border-line bg-surface text-[13px] font-medium text-ink hover:bg-surface-alt"><Pencil size={14} />Edit account</Link>
-      <h2 className="mb-2 mt-8 px-1 text-[15px] font-medium">Latest transactions</h2>
+      <SectionTitle title="Latest transactions" />
       <Card className="px-2 py-1">
         {recent.length ? recent.map(item => (
           <TransactionItem key={item.id} item={item} category={categories.find(c => c.id === item.category_id)} account={accountName(item.account_id)} transferAccount={accountName(item.transfer_account_id)} />
@@ -130,13 +90,15 @@ function Accounts({ linked }: { linked: string | null }) {
   return (
     <Screen>
       {selected ? (
-        <header className="mb-5 flex h-11 items-center">
-          <button type="button" onClick={() => setSelectedId(null)} aria-label="Close card" className="flex size-10 items-center justify-center rounded-full bg-surface-alt text-ink hover:bg-line"><X size={18} /></button>
+        <header className="mb-5 flex h-11 items-center gap-3">
+          <button type="button" onClick={() => setSelectedId(null)} aria-label="Close card" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-alt text-ink hover:bg-line"><X size={18} /></button>
+          <h1 className="min-w-0 flex-1 truncate text-xl font-medium">{selected.account.name}</h1>
+          <Link href={`/accounts/${selected.account.id}/edit`} className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surface-alt px-3 text-sm font-medium text-ink hover:bg-line"><Pencil size={14} />Edit</Link>
         </header>
       ) : <Header title="Wallet" right={
-        <Link href="/accounts/new" aria-label="Add account" className="flex size-8 items-center justify-center rounded-full bg-surface-alt text-ink hover:bg-line"><Plus size={16} /></Link>
+        <Link href="/accounts/new" aria-label="Add account" className="flex size-9 items-center justify-center rounded-full bg-surface-alt text-ink hover:bg-line"><Plus size={18} /></Link>
       } />}
-      <div className="relative transition-[aspect-ratio] duration-300" style={{ aspectRatio: CARD_RATIO / stackHeight }}>
+      <div hidden={count === 0} className="relative transition-[aspect-ratio] duration-[420ms] ease-[cubic-bezier(.32,.72,0,1)]" style={{ aspectRatio: CARD_RATIO / stackHeight }}>
         {displays.map((display, index) => {
           const isSelected = display.account.id === selectedId;
           const hidden = selected && !isSelected;
@@ -150,7 +112,7 @@ function Accounts({ linked }: { linked: string | null }) {
               onClick={() => { if (!takeClick()) setSelectedId(isSelected ? null : display.account.id); }}
               aria-expanded={isSelected}
               aria-label={`${display.account.name}, ${display.account.bank_name ?? 'cash'}`}
-              className={`absolute inset-x-0 top-0 block w-full select-none text-left [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${lifted ? '' : 'transition-[transform,opacity] duration-300 ease-out'}`}
+              className={`absolute inset-x-0 top-0 block w-full select-none text-left [-webkit-touch-callout:none] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${lifted ? '' : 'transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(.32,.72,0,1)]'}`}
               style={{
                 aspectRatio: CARD_RATIO,
                 transform: lifted ? `translateY(calc(${drag.from * PEEK * 100}% + ${drag.dy}px)) scale(1.03)` : `translateY(${offset * 100}%)`,
@@ -166,8 +128,10 @@ function Accounts({ linked }: { linked: string | null }) {
         })}
       </div>
 
-      {selected ? <AccountDetails key={selected.account.id} display={selected} /> : (
-        <p className="mt-5 text-center text-[12px] text-subtle">{count > 1 ? 'Tap a card for details, or hold and drag to reorder' : 'Tap a card to see its details'}</p>
+      {selected ? <AccountDetails key={selected.account.id} display={selected} /> : count === 0 ? (
+        <Card><EmptyState icon={Wallet} title="No accounts yet" body="Add your banks, cards and cash to see what you have in each" action={{ label: 'Add an account', href: '/accounts/new' }} /></Card>
+      ) : (
+        <p className="mt-5 text-center text-xs text-subtle">{count > 1 ? 'Tap a card for details, or hold and drag to reorder' : 'Tap a card to see its details'}</p>
       )}
     </Screen>
   );

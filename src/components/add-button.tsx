@@ -258,10 +258,10 @@ export function AddButton() {
         >
           <div className="relative mx-auto h-full max-w-md">
             <TemplateDial entries={entries} target={target} picked={picked} onPick={phase === 'resting' ? pick : undefined} />
-            <div className="absolute inset-x-5 bottom-0 flex h-12 items-center pr-16 mb-[max(1rem,env(safe-area-inset-bottom))]">
+            <div className="absolute inset-x-4 bottom-0 flex h-14 items-center pr-16 mb-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.5rem))]">
               <p>
-                <span className="block text-[14px] font-medium text-ink">{hint}</span>
-                <span className="block text-[12px] text-muted">{phase === 'resting' ? 'Or drag to turn the dial' : 'Back to the button cancels'}</span>
+                <span className="block text-sm font-medium text-ink">{hint}</span>
+                <span className="block text-xs text-muted">{phase === 'resting' ? 'Or drag to turn the dial' : 'Back to the button cancels'}</span>
               </p>
             </div>
           </div>
@@ -269,11 +269,11 @@ export function AddButton() {
       ) : null}
 
       {logged ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-full px-4 pb-1">
+        <div className="pointer-events-none absolute inset-x-0 bottom-full px-2.5 pb-2">
           <div role="status" className="pointer-events-auto mx-auto flex max-w-sm items-center gap-3 rounded-2xl bg-surface-alt py-1.5 pl-4 pr-1.5 ring-1 ring-white/5 animate-[fade-up_.22s_ease-out]">
-            <span className="min-w-0 truncate text-[13px] text-ink">Logged {logged.name}</span>
-            <span className="mr-auto shrink-0 font-mono text-[13px] tabular-nums text-muted">{logged.amount}</span>
-            <button type="button" onClick={undo} className="h-9 shrink-0 rounded-xl px-3 text-[13px] font-medium text-ink hover:bg-line">Undo</button>
+            <span className="min-w-0 truncate text-sm text-ink">Logged {logged.name}</span>
+            <span className="mr-auto shrink-0 text-sm tabular-nums text-muted">{logged.amount}</span>
+            <button type="button" onClick={undo} className="h-9 shrink-0 rounded-xl px-3 text-sm font-medium text-ink hover:bg-line">Undo</button>
           </div>
         </div>
       ) : null}
@@ -303,7 +303,7 @@ export function AddButton() {
           switchControlTap();
           if (isOpen) close(); else router.push(NEW_TRANSACTION);
         }}
-        className={`pointer-events-auto relative flex size-12 shrink-0 touch-none select-none items-center justify-center rounded-full bg-ink text-background transition-transform duration-300 ease-out [-webkit-touch-callout:none] ${isOpen ? '' : 'active:scale-90'}`}
+        className={`pointer-events-auto relative flex size-13 shrink-0 touch-none select-none items-center justify-center rounded-full bg-ink text-background transition-transform duration-300 ease-out [-webkit-touch-callout:none] ${isOpen ? '' : 'active:scale-90'}`}
       >
         <input
           ref={element => {

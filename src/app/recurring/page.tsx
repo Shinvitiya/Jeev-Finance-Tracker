@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, Plus } from 'lucide-react';
+import { CalendarClock, ChevronDown, Plus, Repeat } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { Collapse } from '@/components/collapse';
@@ -29,12 +29,12 @@ function MonthCard({ item, categories, today }: { item: ScheduleMonth; categorie
   return (
     <Card className="mb-3 px-4 py-3">
       <div className="mb-1 flex items-baseline justify-between gap-3">
-        <h3 className="text-[14px] font-medium">{monthTitle(`${item.month}-01`)}</h3>
-        <Amounts byCurrency={item.totals} className="text-[14px] font-medium" />
+        <h3 className="text-sm font-medium">{monthTitle(`${item.month}-01`)}</h3>
+        <Amounts byCurrency={item.totals} className="text-sm font-medium" />
       </div>
       {left ? (
-        <p className="mb-1 text-right text-[11px] text-subtle"><Amounts byCurrency={item.leftTotals} /> still to pay</p>
-      ) : <p className="mb-1 text-right text-[11px] text-subtle">All paid</p>}
+        <p className="mb-1 text-right text-xs text-subtle"><Amounts byCurrency={item.leftTotals} /> still to pay</p>
+      ) : <p className="mb-1 text-right text-xs text-subtle">All paid</p>}
       <ul>
         {item.payments.map(payment => {
           const overdue = !payment.paid && payment.dueDate < today;
@@ -43,14 +43,14 @@ function MonthCard({ item, categories, today }: { item: ScheduleMonth; categorie
               <Link href={`/recurring/${payment.billId}`} className={`-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-alt ${payment.paid ? 'opacity-45' : ''}`}>
                 <MerchantLogo merchant={payment.name} category={categories.find(c => c.id === payment.categoryId)} size={28} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[14px]">{payment.name}</span>
-                  <span className="block truncate text-[12px] text-muted">
+                  <span className="block truncate text-sm">{payment.name}</span>
+                  <span className="block truncate text-xs text-muted">
                     {formatDay(payment.dueDate, today)}{payment.of != null ? ` · Payment ${payment.number} of ${payment.of}` : ''}
                   </span>
                 </span>
                 <span className="text-right">
-                  <Money minor={payment.amountMinor} currency={payment.currency} className="block text-[13px] font-medium" />
-                  <span className={`block text-[11px] ${payment.paid ? 'text-subtle' : overdue ? 'text-expense' : 'text-muted'}`}>
+                  <Money minor={payment.amountMinor} currency={payment.currency} className="block text-sm font-medium" />
+                  <span className={`block text-xs ${payment.paid ? 'text-subtle' : overdue ? 'text-expense' : 'text-muted'}`}>
                     {payment.paid ? 'Paid' : overdue ? 'Overdue' : 'To be paid'}
                   </span>
                 </span>
@@ -75,15 +75,15 @@ function BillItem({ bill, category, today }: { bill: BillRow; category?: Categor
     <Link href={`/recurring/${bill.id}`} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-surface-alt active:bg-surface-alt">
       <MerchantLogo merchant={bill.name} category={category} size={32} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] font-medium text-ink">{bill.name}</span>
-        <span className="block truncate text-[12px] text-muted">
+        <span className="block truncate text-sm font-medium text-ink">{bill.name}</span>
+        <span className="block truncate text-xs text-muted">
           {status === 'active' ? detail : status === 'completed' ? `Paid off · ${bill.total_payments} payments` : 'Ended'}
         </span>
       </span>
       <span className="text-right">
-        <Money minor={bill.amount_minor} currency={bill.currency} className="block text-[13px] font-medium" />
-        {label ? <span className={`block text-[11px] ${label.tone === 'overdue' ? 'text-expense' : label.tone === 'soon' ? 'text-warning' : 'text-subtle'}`}>{label.text}</span> : null}
-        {status === 'active' && left ? <span className="block text-[11px] text-subtle"><Money minor={left} currency={bill.currency} /> left</span> : null}
+        <Money minor={bill.amount_minor} currency={bill.currency} className="block text-sm font-medium" />
+        {label ? <span className={`block text-xs ${label.tone === 'overdue' ? 'text-expense' : label.tone === 'soon' ? 'text-warning' : 'text-subtle'}`}>{label.text}</span> : null}
+        {status === 'active' && left ? <span className="block text-xs text-subtle"><Money minor={left} currency={bill.currency} /> left</span> : null}
       </span>
     </Link>
   );
@@ -115,17 +115,17 @@ export default function Recurring() {
   return (
     <Screen>
       <Header title="Recurring" right={
-        <Link href="/recurring/new" aria-label="Add recurring payment" className="flex size-8 items-center justify-center rounded-full bg-surface-alt text-ink hover:bg-line"><Plus size={16} /></Link>
+        <Link href="/recurring/new" aria-label="Add recurring payment" className="flex size-9 items-center justify-center rounded-full bg-surface-alt text-ink hover:bg-line"><Plus size={18} /></Link>
       } />
 
       <section className="mb-2">
-        <p className="text-[13px] text-muted">Left to be paid this month</p>
+        <p className="text-sm text-muted">Left to be paid this month</p>
         <div className="mt-1">
           {Object.keys(leftThisMonth).length
-            ? Object.entries(leftThisMonth).map(([currency, minor]) => <Money key={currency} minor={minor} currency={currency} className="block text-[32px] font-normal leading-none text-ink" />)
-            : <Money minor={0} className="block text-[32px] font-normal leading-none text-ink" />}
+            ? Object.entries(leftThisMonth).map(([currency, minor]) => <Money key={currency} minor={minor} currency={currency} className="block text-figure font-normal leading-none text-ink" />)
+            : <Money minor={0} className="block text-figure font-normal leading-none text-ink" />}
         </div>
-        <p className="mt-2 text-[12px] text-muted">
+        <p className="mt-2 text-xs text-muted">
           {dueThisWeek ? `${dueThisWeek} due in the next 7 days` : 'Nothing due in the next 7 days'}
           {Object.entries(overdue).filter(([, minor]) => minor > 0).map(([currency, minor]) => <span key={`overdue-${currency}`} className="text-expense"> · <Money minor={minor} currency={currency} /> overdue</span>)}
           {Object.entries(planLeft).filter(([, minor]) => minor > 0).map(([currency, minor]) => <span key={currency}> · <Money minor={minor} currency={currency} /> left on plans</span>)}
@@ -136,14 +136,14 @@ export default function Recurring() {
       <Card className="px-4 py-1">
         {subscriptions.length
           ? subscriptions.map(b => <BillItem key={b.id} bill={b} category={categoryOf(b)} today={today} />)
-          : <EmptyState title="No subscriptions" body="Add Spotify, iCloud+, a gym or anything that repeats" />}
+          : <EmptyState icon={Repeat} title="No subscriptions" body="Add Spotify, iCloud+, a gym or anything that repeats" />}
       </Card>
 
       <SectionTitle title="Instalments" />
       <Card className="px-4 py-1">
         {plans.length
           ? plans.map(b => <BillItem key={b.id} bill={b} category={categoryOf(b)} today={today} />)
-          : <EmptyState title="No instalment plans" body="Buy now, pay later plans that finish after a few payments" />}
+          : <EmptyState icon={CalendarClock} title="No instalment plans" body="Buy now, pay later plans that finish after a few payments" />}
       </Card>
 
       {schedule.length ? (
@@ -152,7 +152,7 @@ export default function Recurring() {
           {schedule.filter(m => !m.later).map(item => <MonthCard key={item.month} item={item} categories={categories} today={today} />)}
           {laterMonths.length ? (
             <>
-              <button type="button" onClick={() => setShowLater(v => !v)} aria-expanded={showLater} className="mb-3 flex w-full items-center justify-between px-1 text-[12px] font-medium text-subtle">
+              <button type="button" onClick={() => setShowLater(v => !v)} aria-expanded={showLater} className="mb-3 flex w-full items-center justify-between px-1 text-xs font-medium text-subtle">
                 <span>Later instalments ({laterMonths.length} month{laterMonths.length === 1 ? '' : 's'})</span>
                 <ChevronDown size={14} className={`transition-transform ${showLater ? 'rotate-180' : ''}`} />
               </button>
@@ -166,7 +166,7 @@ export default function Recurring() {
 
       {finished.length ? (
         <>
-          <button type="button" onClick={() => setShowFinished(v => !v)} aria-expanded={showFinished} className="mb-1.5 mt-6 flex w-full items-center justify-between px-1 text-[12px] font-medium text-subtle">
+          <button type="button" onClick={() => setShowFinished(v => !v)} aria-expanded={showFinished} className="mb-1.5 mt-6 flex w-full items-center justify-between px-1 text-xs font-medium text-subtle">
             <span>Finished ({finished.length})</span>
             <ChevronDown size={14} className={`transition-transform ${showFinished ? 'rotate-180' : ''}`} />
           </button>

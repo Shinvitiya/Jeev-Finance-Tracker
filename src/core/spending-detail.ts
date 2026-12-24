@@ -1,4 +1,4 @@
-import { monthBounds } from './dates';
+import { inRange, type DateRange } from './period';
 import { MISC_CATEGORY_ID } from './summary';
 import type { TransactionRow } from './types';
 
@@ -21,11 +21,10 @@ function inScope(t: TransactionRow, scope: SpendScope): boolean {
   return t.category_id === scope.categoryId || (scope.categoryId === MISC_CATEGORY_ID && t.category_id === null);
 }
 
-/** The month's expenses and refunds in the scope, newest first. */
-export function scopeTransactions(transactions: TransactionRow[], scope: SpendScope, anchor: Date, currency = 'LKR'): TransactionRow[] {
-  const { start, end } = monthBounds(anchor);
+/** The period's expenses and refunds in the scope, or all of them without one, newest first. */
+export function scopeTransactions(transactions: TransactionRow[], scope: SpendScope | null, range: DateRange, currency = 'LKR'): TransactionRow[] {
   return transactions
-    .filter(t => t.occurred_at >= start && t.occurred_at < end && spendMinor(t, currency) !== null && inScope(t, scope))
+    .filter(t => inRange(t.occurred_at, range) && spendMinor(t, currency) !== null && (!scope || inScope(t, scope)))
     .sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
 }
 
@@ -50,12 +49,11 @@ export function scopeByMonth(transactions: TransactionRow[], scope: SpendScope, 
 
 export interface MerchantSpend { merchant: string; categoryId: string | null; amountMinor: number; count: number }
 
-/** Where the most went in the month containing `anchor`, largest first. Names that differ only in capitals are one merchant. */
-export function topMerchants(transactions: TransactionRow[], anchor: Date, limit = 5, currency = 'LKR'): MerchantSpend[] {
-  const { start, end } = monthBounds(anchor);
+/** Where the most went in the period, largest first. Names that differ only in capitals are one merchant. */
+export function topMerchants(transactions: TransactionRow[], range: DateRange, limit = 5, currency = 'LKR'): MerchantSpend[] {
   const byName = new Map<string, MerchantSpend>();
   for (const t of transactions) {
-    if (t.occurred_at < start || t.occurred_at >= end) continue;
+    if (!inRange(t.occurred_at, range)) continue;
     const amount = spendMinor(t, currency);
     if (amount === null) continue;
     const key = merchantKey(t.merchant);

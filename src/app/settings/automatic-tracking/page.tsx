@@ -16,10 +16,10 @@ interface TokenInfo { id: string; label: string | null; created_at: string; last
 function StepHeading({ n, title, hint }: { n: number; title: string; hint?: string }) {
   return (
     <div className="mb-2 mt-7 flex items-start gap-2.5 px-1">
-      <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-alt font-mono text-[11px] text-muted">{n}</span>
+      <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-alt font-mono text-xs text-muted">{n}</span>
       <div>
-        <h2 className="text-[14px] font-medium text-ink">{title}</h2>
-        {hint ? <p className="text-[12px] text-muted">{hint}</p> : null}
+        <h2 className="text-sm font-medium text-ink">{title}</h2>
+        {hint ? <p className="text-xs text-muted">{hint}</p> : null}
       </div>
     </div>
   );
@@ -56,9 +56,9 @@ function CopyField({ value }: { value: string }) {
   const copied = state === 'copied';
   return (
     <div className={`flex items-center gap-2 rounded-lg border px-3 py-2 transition-colors duration-300 ${copied ? 'border-income/60 bg-income/10' : state === 'failed' ? 'border-expense/60 bg-expense/10' : 'border-line bg-surface-alt'}`}>
-      <code className="min-w-0 flex-1 break-all text-[12px] text-ink">{value}</code>
+      <code className="min-w-0 flex-1 break-all text-xs text-ink">{value}</code>
       <button type="button" aria-label={copied ? 'Copied' : 'Copy'} onClick={() => void onCopy()}
-        className={`relative flex h-7 shrink-0 items-center gap-1 overflow-hidden rounded-md px-2 text-[12px] font-medium transition-[background-color,color,transform] duration-300 active:scale-95 ${copied ? 'bg-income/20 text-income' : state === 'failed' ? 'text-expense' : 'text-muted'}`}>
+        className={`relative flex h-7 shrink-0 items-center gap-1 overflow-hidden rounded-lg px-2 text-xs font-medium transition-[background-color,color,transform] duration-300 active:scale-95 ${copied ? 'bg-income/20 text-income' : state === 'failed' ? 'text-expense' : 'text-muted'}`}>
         <span className="relative size-4">
           <Copy size={16} className={`absolute inset-0 transition-all duration-200 ${copied ? 'scale-50 opacity-0' : 'scale-100 opacity-100'}`} />
           <Check size={16} strokeWidth={2.5} className={`absolute inset-0 transition-all duration-300 ease-[cubic-bezier(.34,1.56,.64,1)] ${copied ? 'scale-100 opacity-100' : 'scale-50 opacity-0'}`} />
@@ -75,14 +75,14 @@ function Tester() {
   const [sender, setSender] = useState('COMBANK');
   const [text, setText] = useState('');
   const parsed = text.trim() ? parsePreviewBankMessage(text, sender) : null;
-  const field = 'w-full rounded-xl border border-transparent bg-surface px-3 text-[14px] text-ink outline-none';
+  const field = 'w-full rounded-xl border border-transparent bg-surface px-3 text-sm text-ink outline-none';
   return (
     <Card>
       <input value={sender} onChange={e => setSender(e.target.value)} placeholder="Sender, e.g. COMBANK" className={`${field} mb-2 h-11`} />
       <textarea value={text} onChange={e => setText(e.target.value)} rows={4} placeholder="Paste a bank SMS here to see how Jeev reads it"
         className={`${field} py-2`} />
       {text.trim() ? (
-        <p className="mt-3 text-[13px] text-muted">
+        <p className="mt-3 text-sm text-muted">
           {parsed ? (
             <>
               {parsed.bank}: {parsed.direction} of {formatMoney(parsed.amountMinor, parsed.currency)} at {parsed.merchant}
@@ -142,28 +142,28 @@ export default function AutomaticTracking() {
   return (
     <Screen>
       {dialog}
-      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-[13px] text-muted"><ChevronLeft size={16} />Settings</Link>
+      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-sm text-muted"><ChevronLeft size={16} />Settings</Link>
       <Header title="Set up automatic tracking" />
-      <p className="px-1 text-[13px] leading-relaxed text-muted">
+      <p className="px-1 text-sm leading-relaxed text-muted">
         Your iPhone sends each bank SMS to Jeev, which turns it into a transaction. Only messages from your banks are kept. Setting it up takes four steps, once.
       </p>
 
       <StepHeading n={1} title="Create a token" hint="Like a password that lets your iPhone send messages to Jeev." />
       <Card>
-        {status === 'signed-out' ? <p className="text-[13px] text-muted">Sign in to make a token.</p> : (
+        {status === 'signed-out' ? <p className="text-sm text-muted">Sign in to make a token.</p> : (
           <>
             {fresh ? (
               <div className="mb-3">
-                <p className="mb-1.5 text-[12px] text-muted">Copy this now. It is shown only once.</p>
+                <p className="mb-1.5 text-xs text-muted">Copy this now. It is shown only once.</p>
                 <CopyField value={fresh} />
               </div>
             ) : null}
             <ul className="divide-y divide-line">
               {tokens.map(token => (
                 <li key={token.id} className="flex items-center gap-3 py-2">
-                  <span className="min-w-0 flex-1 text-[13px]">
+                  <span className="min-w-0 flex-1 text-sm">
                     {token.label ?? 'Token'}
-                    <span className="block text-[12px] text-muted">
+                    <span className="block text-xs text-muted">
                       {token.last_used_at ? `Last used ${new Date(token.last_used_at).toLocaleString()}` : 'Not used yet'}
                     </span>
                   </span>
@@ -172,10 +172,10 @@ export default function AutomaticTracking() {
               ))}
             </ul>
             <button type="button" onClick={() => void create()}
-              className="mt-3 h-11 w-full rounded-xl bg-accent text-[14px] font-medium text-accent-ink">Create a token</button>
+              className="mt-3 h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-ink">Create a token</button>
           </>
         )}
-        {error ? <p className="mt-2 text-[12px] text-expense">{error}</p> : null}
+        {error ? <p className="mt-2 text-xs text-expense">{error}</p> : null}
       </Card>
 
       <StepHeading n={2} title="Copy the address" hint="Where your iPhone sends the messages." />
@@ -185,8 +185,8 @@ export default function AutomaticTracking() {
       <Link href="/settings/shortcut-guide" className="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3">
         <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-alt"><CirclePlay size={18} className="text-muted" /></span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[14px] text-ink">Watch the walkthrough</span>
-          <span className="block text-[12px] text-muted">Seven short steps, shown on a phone</span>
+          <span className="block text-sm text-ink">Watch the walkthrough</span>
+          <span className="block text-xs text-muted">Seven short steps, shown on a phone</span>
         </span>
         <ChevronRight size={16} className="text-subtle" />
       </Link>

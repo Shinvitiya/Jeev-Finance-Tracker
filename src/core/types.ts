@@ -221,7 +221,7 @@ export interface BudgetProgress {
   fraction: number;
 }
 
-export interface MonthSummary {
+export interface PeriodSummary {
   start: string;
   end: string;
   currency: string;

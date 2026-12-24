@@ -13,6 +13,16 @@ export function formatMoney(minor: number, currency = 'LKR', locale = 'en-LK'): 
   return new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'code' }).format(minor / 100);
 }
 
+export interface MoneyParts { sign: string; currency: string; whole: string; /** With its point, like ".50"; empty for a currency without cents. */ cents: string }
+
+/** `formatMoney` in pieces, for showing the currency and cents quieter than the figure itself. */
+export function moneyParts(minor: number, currency = 'LKR', locale = 'en-LK'): MoneyParts {
+  if (!Number.isSafeInteger(minor)) throw new Error('Money must be an integer number of minor units');
+  const parts = new Intl.NumberFormat(locale, { style: 'currency', currency, currencyDisplay: 'code' }).formatToParts(minor / 100);
+  const pick = (...types: string[]) => parts.filter(p => types.includes(p.type)).map(p => p.value).join('');
+  return { sign: pick('minusSign'), currency: pick('currency'), whole: pick('integer', 'group'), cents: pick('decimal', 'fraction') };
+}
+
 /** An amount without its currency, for places that show the currency on its own: 150,000.00. */
 export function formatAmount(minor: number, locale = 'en-LK'): string {
   if (!Number.isSafeInteger(minor)) throw new Error('Money must be an integer number of minor units');

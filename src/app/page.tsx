@@ -1,132 +1,124 @@
 'use client';
 
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Plus, ReceiptText } from 'lucide-react';
 import Link from 'next/link';
-import { categoryColor, CategoryIcon } from '@/components/category-icon';
-import { ChartCarousel } from '@/components/chart-carousel';
+import { CardStack } from '@/components/bank-card';
+import { Figure } from '@/components/figure';
 import { useFinance } from '@/components/finance-provider';
+import { MerchantLogo } from '@/components/logos';
+import { MonthMenu } from '@/components/period-menu';
+import { PaceChart } from '@/components/pace-chart';
 import { dailyBars, SpendingChart } from '@/components/spending-chart';
-import { CardThumbnail } from '@/components/logos';
-import { spendingHref } from '@/components/spending-detail';
 import { TabLink } from '@/components/tab-history';
-import { accountSubtitle, Card, EmptyState, FitFigure, Header, Money, MonthSwitcher, Screen, SectionTitle, StatPair, TransactionItem } from '@/components/ui';
-import { formatMoney } from '@/core/money';
+import { EmptyState, Money, Screen, SectionTitle, TransactionItem } from '@/components/ui';
+import { monthlySchedule } from '@/core/bill-schedule';
+import { dueLabel } from '@/core/bills';
+import { todayLocal } from '@/core/local-date';
+import { monthPlan, type MonthPlan } from '@/core/safe-to-spend';
 import { monthSummary } from '@/core/summary';
 import { accountDisplays } from '@/lib/balances';
 
+/** Cards shown in Home's wallet before the rest are left to the Wallet page. */
+const MAX_CARDS = 4;
+
+/** What the headline means, in one sentence. */
+function SafeNote({ today }: { today: NonNullable<MonthPlan['today']> }) {
+  const { safeMinor, leftMinor, daysLeft, billsMinor } = today;
+  const bills = billsMinor > 0 ? <>, after <Money round minor={billsMinor} /> set aside for bills</> : null;
+  if (leftMinor < 0) return <><Money round minor={-leftMinor} className="text-expense" /> over budget this month{billsMinor > 0 ? <>, counting <Money round minor={billsMinor} /> of bills still due</> : null}</>;
+  if (leftMinor === 0) return <>Your budgets are used up for this month{bills}</>;
+  if (daysLeft === 1) return <>On the last day of the month{bills}</>;
+  if (safeMinor === 0) return <>Today&rsquo;s share is spent. <Money round minor={leftMinor} /> is left for the {daysLeft - 1 === 1 ? 'day' : `${daysLeft - 1} days`} after{bills}</>;
+  return <><Money round minor={leftMinor} /> for the next {daysLeft} days{bills}</>;
+}
+
 export default function Home() {
-  const { accounts, categories, transactions, month, setMonth } = useFinance();
+  const { accounts, categories, transactions, budgets, budgetCategories, bills, month, setMonth } = useFinance();
+  const now = new Date();
+  const current = month.getFullYear() === now.getFullYear() && month.getMonth() === now.getMonth();
   const summary = monthSummary(transactions, categories, month);
-  const displays = accountDisplays(accounts, transactions);
+  const plan = monthPlan({ budgets, budgetCategories, transactions, bills }, month, now);
   const bars = dailyBars(month, summary.dailyFlow);
   const daysSoFar = bars.filter(b => !b.future).length;
   const perDay = daysSoFar ? Math.round(summary.netSpendMinor / daysSoFar) : 0;
-  const incomeBars = dailyBars(month, summary.dailyFlow, new Date(), 'incomeMinor');
-  const incomePerDay = daysSoFar ? Math.round(summary.incomeMinor / daysSoFar) : 0;
-  const topCategories = summary.byCategory.slice(0, 4);
+  const weekday = new Intl.DateTimeFormat('en-GB', { weekday: 'long' }).format(now);
+  const date = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' }).format(now);
+  const monthName = new Intl.DateTimeFormat('en-GB', { month: 'long' }).format(month);
+
+  const today = todayLocal(now);
+  const schedule = monthlySchedule(bills, today, { ongoing: 2, plans: 2 });
+  const upcoming = schedule.flatMap(m => m.payments).filter(p => !p.paid).slice(0, 2);
+  const dueThisMonth = schedule.filter(m => m.month <= today.slice(0, 7)).reduce((sum, m) => sum + (m.leftTotals.LKR ?? 0), 0);
+
+  const displays = accountDisplays(accounts, transactions);
   const cardDebt = displays.reduce((total, d) => total + (d.owedMinor ?? 0), 0);
   const accountName = (id: string | null) => accounts.find(a => a.id === id)?.name;
+  const category = (id: string | null) => categories.find(c => c.id === id);
 
   return (
     <Screen>
-      <Header title="Home" right={<MonthSwitcher month={month} onChange={setMonth} />} />
+      <header className="mb-6 flex h-11 items-center justify-between gap-3">
+        <h1 className="text-sm text-muted">{weekday}, {date}</h1>
+        <MonthMenu month={month} onChange={setMonth} />
+      </header>
 
-      <section className="mb-8">
-        <ChartCarousel slides={[
-          {
-            key: 'spent', name: 'spending',
-            content: (
-              <>
-                <p className="text-[13px] text-muted">Spent</p>
-                <FitFigure text={formatMoney(summary.netSpendMinor)} size={40} className="mt-1 leading-none text-ink *:tracking-[-0.02em]" />
-                <p className="mt-2 text-[12px] text-muted">
-                  <span className="font-mono tabular-nums">{formatMoney(perDay)}</span> a day on average
-                </p>
-                <div className="mt-6"><SpendingChart bars={bars} height={128} /></div>
-              </>
-            ),
-          },
-          {
-            key: 'received', name: 'income',
-            content: (
-              <>
-                <p className="text-[13px] text-muted">Received</p>
-                <FitFigure text={formatMoney(summary.incomeMinor)} size={40} className="mt-1 leading-none text-ink *:tracking-[-0.02em]" />
-                <p className="mt-2 text-[12px] text-muted">
-                  <span className="font-mono tabular-nums">{formatMoney(incomePerDay)}</span> a day on average
-                </p>
-                <div className="mt-6"><SpendingChart bars={incomeBars} height={128} emptyLabel="No income" ariaLabel="Income by day" /></div>
-              </>
-            ),
-          },
-        ]} />
+      <section>
+        <h2 className="text-base">{plan?.today ? 'Safe to spend today' : current ? 'Spent this month' : `Spent in ${monthName}`}</h2>
+        <Figure countFrom="home" minor={plan?.today ? plan.today.safeMinor : summary.netSpendMinor} cents={!plan?.today} size={64} className="mt-2 font-medium leading-none text-ink" />
+        <p className="mt-3 text-pretty text-sm text-muted">
+          {plan?.today ? <SafeNote today={plan.today} /> : <><Money minor={perDay} /> a day on average</>}
+        </p>
+        <div className="mt-8">
+          {plan ? <PaceChart key={`${month.getFullYear()}-${month.getMonth()}`} plan={plan} month={month} /> : <SpendingChart key={`${month.getFullYear()}-${month.getMonth()}`} bars={bars} height={112} />}
+        </div>
+        {!plan && current ? (
+          <Link href="/budgets/new" className="mt-5 flex h-11 items-center justify-center gap-1.5 rounded-xl bg-surface text-sm font-medium text-ink transition-transform active:scale-[.98]">
+            <Plus size={16} />Set a budget to see what&rsquo;s safe to spend
+          </Link>
+        ) : null}
       </section>
 
-      <div className="mb-2">
-        <StatPair stats={[
-          { label: 'Money in', minor: summary.incomeMinor, className: 'text-income' },
-          { label: 'Money out', minor: summary.expenseMinor },
-        ]} />
-      </div>
-
       {summary.reviewCount ? (
-        <TabLink href="/activity?review=1" className="mt-3 flex items-center gap-3 rounded-[20px] bg-surface px-5 py-4 transition-colors hover:bg-surface-alt">
-          <span className="size-1.5 rounded-full bg-accent" aria-hidden />
-          <span className="flex-1 text-[14px]">{summary.reviewCount} transaction{summary.reviewCount === 1 ? '' : 's'} to review</span>
+        <TabLink href="/activity?review=1" className="mt-8 flex h-12 items-center gap-3 rounded-xl bg-surface px-4 transition-colors hover:bg-surface-alt active:bg-surface-alt">
+          <span className="size-1.5 rounded-full bg-warning" aria-hidden />
+          <span className="flex-1 text-sm">{summary.reviewCount} transaction{summary.reviewCount === 1 ? '' : 's'} to review</span>
           <ChevronRight size={16} className="text-subtle" />
         </TabLink>
       ) : null}
 
-      <SectionTitle title="Where it went" action="Insights" href="/insights" />
-      <Card className="space-y-3">
-        {topCategories.length ? topCategories.map(item => {
-          const category = categories.find(c => c.id === item.categoryId);
-          return (
-            <Link key={item.categoryId ?? 'none'} href={spendingHref({ categoryId: item.categoryId })} className="flex items-center gap-3 transition-opacity active:opacity-60">
-              <CategoryIcon category={category} size={32} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-[14px]">{item.categoryName}</span>
-                  <Money minor={item.amountMinor} className="text-[13px] text-muted" />
-                </div>
-                <div className="mt-1.5 h-1 rounded-full bg-surface-alt">
-                  <div className="h-1 rounded-full" style={{ width: `${Math.min(100, (item.amountMinor / Math.max(summary.netSpendMinor, 1)) * 100)}%`, backgroundColor: categoryColor(category) }} />
-                </div>
-              </div>
-            </Link>
-          );
-        }) : <EmptyState title="No spending yet" body="Add a transaction to see where your money goes" />}
-      </Card>
+      {upcoming.length ? (
+        <>
+          <SectionTitle title="Next up" action={dueThisMonth > 0 ? <span><Money round minor={dueThisMonth} /> due this month</span> : 'All bills'} href="/recurring" />
+          <div className="grid grid-cols-2 gap-3">
+            {upcoming.map(payment => {
+              const due = dueLabel(payment.dueDate, today);
+              return (
+                <Link key={`${payment.billId}-${payment.number}`} href={`/recurring/${payment.billId}`} className="min-w-0 rounded-2xl bg-surface p-4 transition-colors hover:bg-surface-alt active:bg-surface-alt">
+                  <span className="flex items-center justify-between gap-2">
+                    <MerchantLogo merchant={payment.name} category={category(payment.categoryId)} size={32} />
+                    <span className={`text-right text-xs ${due.tone === 'overdue' ? 'text-expense' : due.tone === 'soon' ? 'text-warning' : 'text-muted'}`}>{due.text}</span>
+                  </span>
+                  <span className="mt-4 block truncate text-sm text-muted">{payment.name}</span>
+                  <Money minor={payment.amountMinor} currency={payment.currency} className="block text-base font-medium" />
+                </Link>
+              );
+            })}
+          </div>
+        </>
+      ) : null}
+
+      <SectionTitle title="Wallet" action={accounts.length ? `${accounts.length} account${accounts.length === 1 ? '' : 's'}` : undefined} href="/accounts" />
+      {displays.length ? <CardStack displays={displays.slice(0, MAX_CARDS)} /> : (
+        <Link href="/accounts/new" className="flex h-24 items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line text-sm font-medium text-muted active:bg-surface"><Plus size={16} />Add your first account</Link>
+      )}
+      {cardDebt > 0 ? (
+        <p className="mt-3 flex items-center justify-between text-sm text-muted">Card payments due<Money minor={cardDebt} className="text-expense" /></p>
+      ) : null}
 
       <SectionTitle title="Recent" action="All activity" href="/activity" />
-      <Card className="px-2 py-1">
-        {transactions.length ? transactions.slice(0, 5).map(item => (
-          <TransactionItem key={item.id} item={item} category={categories.find(c => c.id === item.category_id)} account={accountName(item.account_id)} transferAccount={accountName(item.transfer_account_id)} />
-        )) : <EmptyState title="No activity yet" body="Add a transaction or set up automatic tracking" />}
-      </Card>
-
-      <SectionTitle title="Accounts" action="Manage" href="/accounts" />
-      <Card className="divide-y divide-line px-5 py-0">
-        {displays.map(({ account, amountMinor, label }) => (
-          <TabLink key={account.id} href={`/accounts?account=${encodeURIComponent(account.id)}`} className="flex items-center gap-3 py-3">
-            <CardThumbnail bankName={account.bank_name} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14px]">{account.name}</span>
-              <span className="block truncate text-[12px] text-muted">{accountSubtitle(account)}</span>
-            </span>
-            <span className="text-right">
-              <span className="block text-[13px]">{amountMinor == null ? '—' : <Money minor={amountMinor} />}</span>
-              <span className="block text-[11px] text-subtle">{label}</span>
-            </span>
-          </TabLink>
-        ))}
-        {cardDebt > 0 ? (
-          <div className="flex items-center justify-between py-3 text-[13px]">
-            <span className="text-muted">Card payments due</span>
-            <Money minor={cardDebt} className="text-expense" />
-          </div>
-        ) : null}
-      </Card>
+      {transactions.length ? transactions.slice(0, 3).map(item => (
+        <TransactionItem key={item.id} item={item} category={category(item.category_id)} account={accountName(item.account_id)} transferAccount={accountName(item.transfer_account_id)} />
+      )) : <EmptyState icon={ReceiptText} title="No activity yet" body="Add your first transaction, or let your bank’s messages do it with automatic tracking" action={{ label: 'Add a transaction', href: '/transaction/new' }} />}
     </Screen>
   );
 }

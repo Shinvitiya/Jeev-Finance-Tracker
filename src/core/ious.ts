@@ -24,27 +24,38 @@ export function isSettled(iou: IouRow): boolean {
   return outstandingMinor(iou) === 0;
 }
 
+/** Marks the transfer made when someone pays you back. Edits keep it, and so do backups. */
+const REPAYMENT = 'repayment';
+
 export interface PaymentInput {
   amountMinor: number;
   accountId: string | null;
-  /** Add the money to income. Only a "to receive" IOU can be income; paying back what you borrowed never is. */
+  /** Add a transaction to Activity, which puts the money in the account. Only for a "to receive" IOU. */
+  log: boolean;
+  /** Whether what is logged is income, like a client paying, or only your own money coming back, like a friend repaying you. */
   countAsIncome: boolean;
   at: string;
 }
 
 /**
- * Records a full or part payment. When it counts as income this also makes the income transaction, and the payment points at
- * it. Otherwise the payment only ticks it off the list: an IOU is a reminder and never changes a balance by itself.
+ * Records a full or part payment. When it is logged this also makes its transaction, and the payment points at it: income, or
+ * a transfer into the account, which raises the balance without counting as money earned. Otherwise the payment only ticks it
+ * off the list: an IOU is a reminder and never changes a balance by itself.
  */
 export function recordPayment(iou: IouRow, input: PaymentInput, transactionId: string): { iou: IouRow; transaction: TransactionRow | null } {
   const left = outstandingMinor(iou);
   if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0 || input.amountMinor > left) throw new RangeError('Payment must be more than zero and no more than what is outstanding');
-  const income = iou.kind === 'lent' && input.countAsIncome;
-  const transaction = income
-    ? newTransactionRow({ id: transactionId, direction: 'income', amountMinor: input.amountMinor, currency: iou.currency, merchant: iou.person, accountId: input.accountId, notes: iou.note, at: input.at })
-    : null;
+  const row = { id: transactionId, amountMinor: input.amountMinor, currency: iou.currency, merchant: iou.person, notes: iou.note, at: input.at };
+  const transaction = iou.kind !== 'lent' || !input.log ? null
+    : input.countAsIncome ? newTransactionRow({ ...row, direction: 'income', accountId: input.accountId })
+      : { ...newTransactionRow({ ...row, direction: 'transfer', accountId: null }), transfer_account_id: input.accountId, description: REPAYMENT };
   const payment: IouPayment = { amount_minor: input.amountMinor, at: input.at, account_id: input.accountId, transaction_id: transaction?.id ?? null };
   return { iou: { ...iou, payments_json: JSON.stringify([...parsePayments(iou.payments_json), payment]), updated_at: input.at }, transaction };
+}
+
+/** Whether a transaction is money you lent coming back into an account, as `recordPayment` logs it. */
+export function isArrival(t: Pick<TransactionRow, 'direction' | 'description' | 'transfer_account_id'>): boolean {
+  return t.direction === 'transfer' && t.description === REPAYMENT && t.transfer_account_id !== null;
 }
 
 /** Takes a payment back off, for one entered by mistake. Returns the transaction it made, if any, so the caller can remove that too. */

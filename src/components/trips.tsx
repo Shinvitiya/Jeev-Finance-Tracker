@@ -5,14 +5,14 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { parseLocalDate } from '@/core/local-date';
-import { formatMoney } from '@/core/money';
 import { groupByMonthAndDay } from '@/core/transaction-groups';
 import { listTrips, tripTransactions, type TripSummary } from '@/core/trips';
 import { categoryColor, CategoryIcon } from './category-icon';
 import { useFinance } from './finance-provider';
 import { TabLink } from './tab-history';
 import { TripEdit } from './trip-edit';
-import { Card, EmptyState, FitFigure, Money, Screen, SectionTitle, TransactionItem } from './ui';
+import { Card, EmptyState, Money, Screen, SectionTitle, TransactionItem } from './ui';
+import { Figure } from './figure';
 
 const SHOWN = 3;
 
@@ -21,7 +21,7 @@ export const tripAddHref = (name?: string) => (name ? `/insights/trip/add?name=$
 
 /** "10 Dec – 12 Dec 2026", or one date for a single day. */
 function tripDates({ start, end }: TripSummary): string {
-  const show = (date: string, year: boolean) => new Intl.DateTimeFormat('en-LK', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) }).format(parseLocalDate(date));
+  const show = (date: string, year: boolean) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', ...(year ? { year: 'numeric' } : {}) }).format(parseLocalDate(date));
   return start === end ? show(end, true) : `${show(start, start.slice(0, 4) !== end.slice(0, 4))} – ${show(end, true)}`;
 }
 
@@ -39,18 +39,18 @@ export function TripsSection() {
             <li key={trip.name}><Link href={tripHref(trip.name)} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-alt active:bg-surface-alt">
               <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-alt"><MapPin size={15} className="text-muted" /></span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px]">{trip.name}</span>
-                <span className="block truncate text-[12px] text-muted">{tripDates(trip)}</span>
+                <span className="block truncate text-sm">{trip.name}</span>
+                <span className="block truncate text-xs text-muted">{tripDates(trip)}</span>
               </span>
-              <Money minor={Math.max(0, trip.totalMinor)} className="text-[13px]" />
+              <Money minor={Math.max(0, trip.totalMinor)} className="text-sm" />
             </Link></li>
           ))}
-          {trips.length > SHOWN ? <li><button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="h-9 text-[13px] text-muted hover:text-ink">{all ? 'Show fewer' : `Show all ${trips.length}`}</button></li> : null}
+          {trips.length > SHOWN ? <li><button type="button" onClick={() => setAll(!all)} aria-expanded={all} className="h-9 text-sm text-muted hover:text-ink">{all ? 'Show fewer' : `Show all ${trips.length}`}</button></li> : null}
           <li><Link href={tripAddHref()} className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-alt active:bg-surface-alt">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-alt"><Plus size={15} className="text-muted" /></span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[14px]">New trip or event</span>
-              {trips.length ? null : <span className="block text-[12px] text-muted">See what a holiday or a wedding cost in total</span>}
+              <span className="block text-sm">New trip or event</span>
+              {trips.length ? null : <span className="block text-xs text-muted">See what a holiday or a wedding cost in total</span>}
             </span>
             <ChevronRight size={16} className="text-subtle" />
           </Link></li>
@@ -68,7 +68,7 @@ export function TripDetail() {
 
   const rows = tripTransactions(transactions, name);
   const trip = listTrips(rows)[0];
-  const back = <TabLink href="/insights" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-[13px] text-muted"><ChevronLeft size={16} />Insights</TabLink>;
+  const back = <TabLink href="/insights" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-sm text-muted"><ChevronLeft size={16} />Insights</TabLink>;
   if (!trip) return <Screen>{back}<EmptyState title="Trip not found" body="It has no transactions any more, or was renamed" /></Screen>;
 
   if (editing) {
@@ -91,16 +91,16 @@ export function TripDetail() {
       {back}
       <header className="mb-5 flex min-h-11 items-center gap-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-alt"><MapPin size={17} className="text-muted" /></span>
-        <h1 className="min-w-0 flex-1 truncate text-[20px] font-medium text-ink">{trip.name}</h1>
-        <button type="button" onClick={() => setEditing(true)} aria-label="Edit trip" className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-alt px-3 text-[13px] font-medium text-ink hover:bg-line"><Pencil size={13} />Edit</button>
+        <h1 className="min-w-0 flex-1 truncate text-xl font-medium text-ink">{trip.name}</h1>
+        <button type="button" onClick={() => setEditing(true)} aria-label="Edit trip" className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surface-alt px-3 text-sm font-medium text-ink hover:bg-line"><Pencil size={13} />Edit</button>
       </header>
 
-      <p className="text-[13px] text-muted">Spent</p>
-      <FitFigure text={formatMoney(total)} size={32} className="mt-1 leading-none text-ink" />
-      <p className="mt-2 text-[12px] text-muted">
-        {tripDates(trip)}{trip.days > 1 ? <> · {trip.days} days · <span className="font-mono tabular-nums">{formatMoney(Math.round(total / trip.days))}</span> a day</> : null}
+      <p className="text-sm text-muted">Spent</p>
+      <Figure minor={total} size={32} className="mt-1 leading-none text-ink" />
+      <p className="mt-2 text-xs text-muted">
+        {tripDates(trip)}{trip.days > 1 ? <> · {trip.days} days · <Money minor={Math.round(total / trip.days)} /> a day</> : null}
       </p>
-      {leftOut ? <p className="mt-1 text-[12px] text-warning">Not in the total: {leftOut}</p> : null}
+      {leftOut ? <p className="mt-1 text-xs text-warning">Not in the total: {leftOut}</p> : null}
 
       {trip.byCategory.length ? (
         <>
@@ -113,10 +113,10 @@ export function TripDetail() {
               {trip.byCategory.map(c => {
                 const category = categories.find(x => x.id === c.categoryId);
                 return (
-                  <li key={c.categoryId} className="flex items-center gap-2.5 py-2 text-[13px]">
+                  <li key={c.categoryId} className="flex items-center gap-2.5 py-2 text-sm">
                     <CategoryIcon category={category} size={28} />
                     <span className="min-w-0 flex-1 truncate">{category?.name ?? 'Misc'}</span>
-                    <span className="w-10 text-right font-mono tabular-nums text-subtle">{Math.round((c.amountMinor / spent) * 100)}%</span>
+                    <span className="w-10 text-right tabular-nums text-subtle">{Math.round((c.amountMinor / spent) * 100)}%</span>
                     <Money minor={c.amountMinor} className="min-w-28 text-right" />
                   </li>
                 );
@@ -127,10 +127,10 @@ export function TripDetail() {
       ) : null}
 
       <SectionTitle title="Transactions" />
-      <Link href={tripAddHref(trip.name)} className="mb-4 flex h-11 items-center justify-center gap-1.5 rounded-lg bg-surface-alt text-[14px] font-medium text-ink transition-transform active:scale-[.98]"><Plus size={16} />Add transactions</Link>
+      <Link href={tripAddHref(trip.name)} className="mb-4 flex h-11 items-center justify-center gap-1.5 rounded-xl bg-surface-alt text-sm font-medium text-ink transition-transform active:scale-[.98]"><Plus size={16} />Add transactions</Link>
       {groupByMonthAndDay(rows, new Date()).flatMap(group => group.days).map(day => (
         <div key={day.key} className="mb-4">
-          <h3 className="mb-1.5 px-1 text-[12px] font-medium text-subtle">{day.label}</h3>
+          <h3 className="mb-1.5 px-1 text-xs font-medium text-subtle">{day.label}</h3>
           <Card className="px-2 py-1">
             {day.items.map(item => <TransactionItem key={item.id} item={item} category={categories.find(c => c.id === item.category_id)} account={accountName(item.account_id)} />)}
           </Card>

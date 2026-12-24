@@ -37,35 +37,35 @@ export default function InstallHelp() {
 
   return (
     <Screen>
-      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-[13px] text-muted"><ChevronLeft size={16} />Settings</Link>
+      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-sm text-muted"><ChevronLeft size={16} />Settings</Link>
       <Header title="Add to Home Screen" />
 
       {platform ? (
         <>
-          <p className="mb-3 px-1 text-[13px] leading-relaxed text-muted">
+          <p className="mb-3 px-1 text-sm leading-relaxed text-muted">
             Jeev opens full screen from your home screen and keeps working offline. Watch the steps on the phone below, or step through them yourself.
           </p>
           <InstallWalkthrough platform={platform} host={host} direct={false} />
           <details className="mt-3 rounded-xl border border-line bg-surface px-4 py-3">
-            <summary className="cursor-pointer text-[13px] font-medium text-muted">Written steps</summary>
-            <ol className="mt-3 list-decimal space-y-2 pl-5 text-[13px] text-muted">
+            <summary className="cursor-pointer text-sm font-medium text-muted">Written steps</summary>
+            <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-muted">
               {WRITTEN_STEPS[platform].map(step => <li key={step}>{step}</li>)}
             </ol>
           </details>
           {show ? (
             <>
               <button type="button" onClick={alreadyAdded}
-                className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-surface-alt text-[14px] font-medium text-ink">
+                className="mt-5 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-surface-alt text-sm font-medium text-ink">
                 <Check size={16} />I already added it
               </button>
-              <p className="mt-2 px-1 text-center text-[12px] text-subtle">This takes the Install row out of Settings on this browser.</p>
+              <p className="mt-2 px-1 text-center text-xs text-subtle">This takes the Install row out of Settings on this browser.</p>
             </>
           ) : (
-            <p className="mt-5 px-1 text-center text-[12px] text-subtle">You are using Jeev from your home screen, or marked it as added, so there is nothing more to do.</p>
+            <p className="mt-5 px-1 text-center text-xs text-subtle">You are using Jeev from your home screen, or marked it as added, so there is nothing more to do.</p>
           )}
         </>
       ) : (
-        <p className="px-1 text-[13px] leading-relaxed text-muted">
+        <p className="px-1 text-sm leading-relaxed text-muted">
           Open Jeev in your phone&apos;s browser to add it to your home screen. This guide is for iPhone and Android.
         </p>
       )}

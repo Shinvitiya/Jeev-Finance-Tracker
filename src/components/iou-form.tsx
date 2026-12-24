@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { use, useState } from 'react';
 import { iouProblem, outstandingMinor, paidMinor, parsePayments, type IouInput } from '@/core/ious';
 import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
-import type { IouKind, IouRow } from '@/core/types';
+import type { IouKind, IouPayment, IouRow } from '@/core/types';
 import { useConfirm } from './confirm-dialog';
 import { DoneButton } from './done-button';
 import { DateField } from './date-picker';
@@ -29,30 +29,41 @@ const COPY: Record<IouKind, { who: string; placeholder: string; account: string;
   },
 };
 
-const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-LK', { day: 'numeric', month: 'short' });
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 
 /** Part or full payment of an IOU, and the list of payments so far. */
 function Payments({ iou }: { iou: IouRow }) {
-  const { accounts, payIou, undoIouPayment } = useFinance();
+  const { accounts, transactions, payIou, undoIouPayment } = useFinance();
   const { confirm, dialog } = useConfirm();
   const left = outstandingMinor(iou);
   const lent = iou.kind === 'lent';
   const payments = parsePayments(iou.payments_json);
   const pickable = accounts.filter(a => a.type !== 'credit' && !a.is_archived);
   const [amount, setAmount] = useState(formatMoneyInput(left));
-  const [accountId, setAccountId] = useState<string | null>(iou.account_id);
+  // Back to the account it was lent from, or else the usual one, as long as it can still be picked.
+  const [accountId, setAccountId] = useState<string | null>(() => (pickable.find(a => a.id === iou.account_id) ?? pickable.find(a => a.is_default))?.id ?? null);
+  const [log, setLog] = useState(lent);
   // Money a client owes is income once it arrives. A friend paying you back is not.
   const [income, setIncome] = useState(lent && iou.account_id == null);
   const [error, setError] = useState<string | null>(null);
   const accountName = (id: string | null) => accounts.find(a => a.id === id)?.name ?? 'No account';
 
+  /** What a payment logged, if that is still in Activity. */
+  function describe(payment: IouPayment): string {
+    const made = payment.transaction_id ? transactions.find(t => t.id === payment.transaction_id) : undefined;
+    if (!made) return '';
+    const into = made.transfer_account_id ?? made.account_id;
+    return into == null ? ' · logged as income' : ` · ${made.direction === 'income' ? 'income' : 'logged'} in ${accountName(into)}`;
+  }
+
   function submit(): boolean {
     const minor = parseMoney(amount);
     const problem = minor == null || minor <= 0 ? 'Enter an amount greater than zero' : minor > left ? `That is more than the ${formatMoney(left, iou.currency)} outstanding` : null;
     if (problem || minor == null) { setError(problem); return false; }
-    // The account only matters when the payment is counted as income, which adds an income transaction to it.
-    const counted = lent && income;
-    payIou(iou.id, { amountMinor: minor, accountId: counted ? accountId : null, countAsIncome: counted });
+    const logged = lent && log;
+    if (logged && !income && !accountId) { setError('Choose the account it went into'); return false; }
+    // The account only matters when a transaction is logged to it.
+    payIou(iou.id, { amountMinor: minor, accountId: logged ? accountId : null, log: logged, countAsIncome: logged && income });
     setError(null);
     setAmount(formatMoneyInput(left - minor));
     return true;
@@ -60,7 +71,7 @@ function Payments({ iou }: { iou: IouRow }) {
 
   function undo(index: number) {
     confirm({
-      title: 'Take this payment back off?', body: 'Any income it added to Activity is removed too.',
+      title: 'Take this payment back off?', body: 'The transaction it logged in Activity is removed too.',
       confirmLabel: 'Undo payment', destructive: true, onConfirm: () => undoIouPayment(iou.id, index),
     });
   }
@@ -69,18 +80,18 @@ function Payments({ iou }: { iou: IouRow }) {
     <>
       {dialog}
       <Card className="mb-5">
-        <p className="text-[12px] text-muted">{left === 0 ? 'All paid' : lent ? 'Still to receive' : 'Still to pay back'}</p>
-        <Money minor={left} currency={iou.currency} className="mt-1 block text-[32px] font-normal leading-none" />
-        <p className="mt-2 text-[12px] text-muted"><Money minor={paidMinor(iou)} currency={iou.currency} /> of <Money minor={iou.amount_minor} currency={iou.currency} /> {lent ? 'received' : 'paid back'}</p>
+        <p className="text-xs text-muted">{left === 0 ? 'All paid' : lent ? 'Still to receive' : 'Still to pay back'}</p>
+        <Money minor={left} currency={iou.currency} className="mt-1 block text-figure font-normal leading-none" />
+        <p className="mt-2 text-xs text-muted"><Money minor={paidMinor(iou)} currency={iou.currency} /> of <Money minor={iou.amount_minor} currency={iou.currency} /> {lent ? 'received' : 'paid back'}</p>
         {payments.length ? (
           <ul className="mt-3 divide-y divide-line border-t border-line">
             {payments.map((p, index) => (
-              <li key={`${p.at}-${index}`} className="flex items-center gap-3 py-2.5 text-[13px]">
+              <li key={`${p.at}-${index}`} className="flex items-center gap-3 py-2.5 text-sm">
                 <span className="min-w-0 flex-1">
                   <span className="block"><Money minor={p.amount_minor} currency={iou.currency} /></span>
-                  <span className="block truncate text-[12px] text-muted">{shortDate(p.at)}{p.transaction_id ? ` · counted as income in ${accountName(p.account_id)}` : ''}</span>
+                  <span className="block truncate text-xs text-muted">{shortDate(p.at)}{describe(p)}</span>
                 </span>
-                <button type="button" onClick={() => undo(index)} className="text-[12px] font-medium text-muted hover:text-ink">Undo</button>
+                <button type="button" onClick={() => undo(index)} className="text-xs font-medium text-muted hover:text-ink">Undo</button>
               </li>
             ))}
           </ul>
@@ -89,21 +100,23 @@ function Payments({ iou }: { iou: IouRow }) {
 
       {left > 0 ? (
         <section className="mb-7 rounded-xl border border-line bg-surface p-4">
-          <h2 className="mb-3 text-[14px] font-medium">{lent ? 'Mark as received' : 'Mark as paid back'}</h2>
+          <h2 className="mb-3 text-sm font-medium">{lent ? 'Mark as received' : 'Mark as paid back'}</h2>
           <Label>Amount ({iou.currency})</Label>
-          <input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`${inputClass} font-mono text-[18px] tabular-nums`} />
+          <input inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} className={`${inputClass} text-xl font-medium tabular-nums`} />
           <Hint>Part of it is fine. What is left stays on the list.</Hint>
           {lent ? (
-            <SwitchRow checked={income} onChange={setIncome} title="Count as income"
-              body={income ? 'Adds it to Money in and Activity, and to the account below. Right for a client paying you.' : 'Only ticks it off the list. No balance changes, which suits a friend paying you back.'} />
+            <SwitchRow checked={log} onChange={value => { setLog(value); setError(null); }} title="Log this transaction"
+              body={log ? 'Adds it to Activity and to the account you pick' : 'Only ticks it off the list. No balance changes.'} />
           ) : <Hint>This only ticks it off the list. No balance changes.</Hint>}
-          {lent && income ? (
+          {lent && log ? (
             <>
               <Label>Received into</Label>
-              <div className="mb-5"><AccountChips accounts={pickable} value={accountId} onChange={setAccountId} /></div>
+              <div className="mb-5"><AccountChips accounts={pickable} value={accountId} onChange={id => { setAccountId(id); setError(null); }} /></div>
+              <SwitchRow checked={income} onChange={value => { setIncome(value); setError(null); }} title="Count as income"
+                body={income ? 'Adds to what you earned this month. Right for a client paying you.' : 'Your own money coming back, so what you earned stays the same'} />
             </>
           ) : null}
-          {error ? <p role="alert" className="mb-3 text-[13px] text-expense">{error}</p> : null}
+          {error ? <p role="alert" className="mb-3 text-sm text-expense">{error}</p> : null}
           <DoneButton done={lent ? 'Received' : 'Paid back'} onPress={submit}>{lent ? 'Mark received' : 'Mark paid back'}</DoneButton>
         </section>
       ) : null}
@@ -148,7 +161,7 @@ export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind
   function remove() {
     if (!existing) return;
     confirm({
-      title: `Delete ${existing.person}?`, body: 'This removes it from your list. Income it already added to Activity stays there.',
+      title: `Delete ${existing.person}?`, body: 'This removes it from your list. What it already logged in Activity stays there.',
       confirmLabel: 'Delete', destructive: true,
       onConfirm: () => { deleteIou(existing.id); router.back(); },
     });
@@ -161,7 +174,7 @@ export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind
       {existing ? <Payments iou={existing} /> : null}
 
       <form onSubmit={save} noValidate>
-        {existing ? <h2 className="mb-4 text-[14px] font-medium">Details</h2> : null}
+        {existing ? <h2 className="mb-4 text-sm font-medium">Details</h2> : null}
         {/* The direction can't change once something has been paid: the payments mean the other way round. */}
         {!fixedKind && (!existing || parsePayments(existing.payments_json).length === 0) ? (
           <>
@@ -174,11 +187,11 @@ export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind
         <input id="iou-person" value={person} onChange={e => setPerson(e.target.value)} placeholder={copy.placeholder} autoFocus={!existing} className={inputClass} />
 
         <Label htmlFor="iou-amount">Amount (LKR)</Label>
-        <input id="iou-amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" className={`${inputClass} font-mono text-[22px] font-medium tabular-nums`} />
+        <input id="iou-amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" className={`${inputClass} text-xl font-medium tabular-nums`} />
 
         <Label>{copy.account}</Label>
         <div className="mb-2"><AccountChips accounts={pickable} value={accountId} onChange={setAccountId} /></div>
-        <p className="mb-5 px-0.5 text-[12px] leading-relaxed text-muted">{copy.accountHint}</p>
+        <p className="mb-5 px-0.5 text-xs leading-relaxed text-muted">{copy.accountHint}</p>
 
         <Label htmlFor="iou-due">Due date (optional)</Label>
         <DateField id="iou-due" value={dueDate} onChange={setDueDate} placeholder="No due date" clearable />
@@ -186,11 +199,11 @@ export function IouForm({ existing, kind: fixedKind }: { existing?: IouRow; kind
         <Label htmlFor="iou-note">Note (optional)</Label>
         <textarea id="iou-note" value={note} onChange={e => setNote(e.target.value)} placeholder="What it was for" rows={2} className={inputClass} />
 
-        <p className="mb-5 text-[12px] leading-relaxed text-muted">Money you lend isn’t counted as spending, and getting it back isn’t income unless you choose to count it when you mark it received.</p>
+        <p className="mb-5 text-xs leading-relaxed text-muted">Money you lend isn’t counted as spending, and getting it back isn’t income unless you say so when you mark it received.</p>
 
-        {error ? <p role="alert" className="mb-4 text-[13px] text-expense">{error}</p> : null}
-        <button type="submit" className="h-11 w-full rounded-lg bg-ink text-[14px] font-medium text-background transition-transform active:scale-[.98]">{existing ? 'Save changes' : 'Save'}</button>
-        {existing ? <button type="button" onClick={remove} className="mt-2 h-11 w-full text-[14px] font-medium text-expense">Delete</button> : null}
+        {error ? <p role="alert" className="mb-4 text-sm text-expense">{error}</p> : null}
+        <button type="submit" className="h-11 w-full rounded-xl bg-ink text-sm font-medium text-background transition-transform active:scale-[.98]">{existing ? 'Save changes' : 'Save'}</button>
+        {existing ? <button type="button" onClick={remove} className="mt-2 h-11 w-full text-sm font-medium text-expense">Delete</button> : null}
       </form>
     </Screen>
   );
@@ -203,7 +216,7 @@ export function EditIou({ params }: { params: Promise<{ id: string }> }) {
   if (!existing) {
     return (
       <Screen>
-        <h1 className="mb-2 text-[17px] font-medium">Not found</h1>
+        <h1 className="mb-2 text-base font-medium">Not found</h1>
         <p className="mb-6 text-muted">It may have been deleted.</p>
         <TabLink href="/owed" className="font-medium text-accent">Back to the list</TabLink>
       </Screen>

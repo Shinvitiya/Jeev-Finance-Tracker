@@ -18,10 +18,7 @@ const TABS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
-/** Each tab is 48px wide with 2px between tabs, so the indicator moves 50px per tab. Keep in sync with `w-12 gap-0.5`. */
-const TAB_STEP = 50;
-
-/** Floating capsule of icon-only tabs, with the primary "add" action as a separate round button. */
+/** The main pages by name on a floating capsule of glass, with the "add" action beside it as the only solid button. The loading screen and the add button's dial match its size. */
 export function TabBar() {
   const pathname = usePathname();
   // Full-screen forms get the whole viewport; they have their own close button.
@@ -31,8 +28,8 @@ export function TabBar() {
   // The sign-in screen is shown to people who aren't in the app yet.
   if (pathname === '/sign-in') return null;
   return (
-    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-20 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div className="mx-auto flex max-w-md items-center justify-center gap-2.5 px-5">
+    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-20 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.5rem))]">
+      <div className="mx-auto flex max-w-md items-center gap-2 px-2.5">
         <Tabs active={tabIndexOf(pathname)} />
         <AddButton />
       </div>
@@ -44,12 +41,11 @@ export function TabBar() {
 const DRAG_START_PX = 8;
 /** Lifting the finger this far above the bar cancels the drag, like sliding off a control on iOS. */
 const DRAG_CANCEL_PX = 56;
-/** Bar border (1px) plus padding (4px): where the first tab starts inside the bar. */
-const TABS_INSET = 5;
-
+/** The bar's padding (`p-1`), where the first tab starts. */
+const TABS_INSET = 4;
 interface Drag {
-  /** Indicator offset following the finger, in px from the first tab. */
-  x: number;
+  /** Where the marker is while following the finger, in tabs from the first. */
+  position: number;
   /** The tab under the finger. */
   hover: number;
   /** The finger has moved up off the bar, so letting go will stay on the current page. */
@@ -57,23 +53,23 @@ interface Drag {
 }
 
 /**
- * The tab icons over one glass indicator that glides to the active tab. While it travels it stretches sideways, more the
- * further it goes, then settles with a little spring. On pages outside the tabs (like the wallet) it fades out in place.
+ * The tabs over one highlight that glides to the active one. While it travels it stretches sideways like a droplet, more the
+ * further it goes, then settles. On pages outside the tabs (like the wallet) it fades out in place.
  *
- * Tap a tab to open it, or press anywhere on the bar and slide: the glass lifts and follows the finger, and the page under
- * it opens when the finger lifts. Like iOS controls, it acts on release, with no hold needed, and sliding up off the bar
+ * Tap a tab to open it, or press anywhere on the bar and slide: the highlight lifts and follows the finger, and the page
+ * under it opens when the finger lifts. Like iOS controls, it acts on release, with no hold needed, and sliding up off the bar
  * cancels.
  */
 function Tabs({ active }: { active: number }) {
   const router = useRouter();
   const goToTab = useGoToTab();
   const list = useRef<HTMLUListElement>(null);
-  const indicator = useRef<HTMLSpanElement>(null);
+  const marker = useRef<HTMLSpanElement>(null);
 
-  // A tab just tapped or dragged to, kept until the route catches up so the indicator doesn't flick back to the old tab.
+  // A tab just tapped or dragged to, kept until the route catches up so the marker doesn't flick back to the old tab.
   const [pending, setPending] = useState<{ to: number; from: number } | null>(null);
   if (pending && active !== pending.from) setPending(null);
-  // Where the indicator rests: the active tab, or the last one while no tab is active, so it fades rather than jumps.
+  // Where the marker rests: the active tab, or the last one while no tab is active, so it fades rather than jumps.
   const [position, setPosition] = useState(Math.max(active, 0));
   const settled = pending ? pending.to : active >= 0 ? active : position;
   if (settled !== position) setPosition(settled);
@@ -99,7 +95,7 @@ function Tabs({ active }: { active: number }) {
   const swallowClick = useRef(false);
   const skipStretch = useRef(false);
 
-  // A page swipe in progress: the glass sits between tabs as far as the pages have moved, then glides to where they land.
+  // A page swipe in progress: the marker sits between tabs as far as the pages have moved, then glides to where they land.
   const [swipe, setSwipe] = useState<{ position: number; settling: boolean; commit: boolean } | null>(null);
   useEffect(() => {
     let clear: ReturnType<typeof setTimeout> | undefined;
@@ -113,7 +109,7 @@ function Tabs({ active }: { active: number }) {
     window.addEventListener(TAB_SWIPE_EVENT, onSwipe);
     return () => { clearTimeout(clear); window.removeEventListener(TAB_SWIPE_EVENT, onSwipe); };
   }, []);
-  // After a swipe lands the route catches up; the glass is already in its slot, so hand over without a second stretch.
+  // After a swipe lands the route catches up; the marker is already in its slot, so hand over without a second stretch.
   useEffect(() => {
     if (swipe?.commit && active === swipe.position) {
       skipStretch.current = true;
@@ -131,32 +127,27 @@ function Tabs({ active }: { active: number }) {
   useEffect(() => {
     const distance = Math.abs(position - previous.current);
     previous.current = position;
-    // After a drag the glass is already under the finger; it just settles into the slot.
+    // After a drag the marker is already under the finger; it just settles into the slot.
     if (skipStretch.current) {
       skipStretch.current = false;
       return;
     }
-    if (!distance || !indicator.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const stretch = 1 + Math.min(0.55, 0.22 * distance);
-    indicator.current.animate(
-      [
-        { scale: '1 1' },
-        // Squashes a little as it stretches, like a droplet, keeping roughly the same volume.
-        { scale: `${stretch} ${1 - (stretch - 1) * 0.35}`, offset: 0.35 },
-        { scale: '0.97 1.03', offset: 0.72 },
-        { scale: '1 1' },
-      ],
-      { duration: 560, easing: 'ease-out' },
+    if (!distance || !marker.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const stretch = 1 + Math.min(0.45, 0.18 * distance);
+    marker.current.animate(
+      // Squashes a little as it stretches, keeping roughly the same volume.
+      [{ scale: '1 1' }, { scale: `${stretch} ${1 - (stretch - 1) * 0.35}`, offset: 0.35 }, { scale: '0.98 1.02', offset: 0.72 }, { scale: '1 1' }],
+      { duration: 520, easing: 'ease-out' },
     );
   }, [position]);
 
   function measure(clientX: number, clientY: number): Drag {
     const rect = list.current!.getBoundingClientRect();
-    const offset = clientX - rect.left - TABS_INSET;
+    const at = (clientX - rect.left - TABS_INSET) / ((rect.width - 2 * TABS_INSET) / TABS.length);
     const last = TABS.length - 1;
     return {
-      x: Math.min(Math.max(offset - 24, 0), last * TAB_STEP),
-      hover: Math.min(Math.max(Math.floor((offset + 1) / TAB_STEP), 0), last),
+      position: Math.min(Math.max(at - 0.5, 0), last),
+      hover: Math.min(Math.max(Math.floor(at), 0), last),
       cancelled: clientY < rect.top - DRAG_CANCEL_PX,
     };
   }
@@ -247,22 +238,23 @@ function Tabs({ active }: { active: number }) {
         event.preventDefault();
         event.stopPropagation();
       }}
-      className="pointer-events-auto relative flex touch-none select-none items-center gap-0.5 rounded-full bg-surface p-1 ring-1 ring-white/5 [-webkit-touch-callout:none]"
+      className="glass pointer-events-auto relative flex h-14 min-w-0 flex-1 touch-none select-none rounded-full p-1 [-webkit-touch-callout:none]"
     >
+      {/* As wide as a tab, so moving it by its own width moves it by one. */}
       <span
-        ref={indicator}
         aria-hidden
-        className={`glass-pill absolute left-1 top-1 h-10 w-12 rounded-full ${following ? 'scale-[1.12] transition-[scale,opacity] duration-200 ease-out' : swipe ? (swipe.settling ? 'transition-[translate] duration-[280ms] ease-[cubic-bezier(.2,.8,.2,1)]' : 'transition-none') : 'transition-[translate,opacity,scale] duration-[400ms] ease-[cubic-bezier(.22,1,.36,1)]'} ${active >= 0 || following ? 'opacity-100' : 'opacity-0'}`}
-        style={{ translate: `${following ? drag.x : (swipe ? swipe.position : position) * TAB_STEP}px 0` }}
-      />
+        className={`pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/5)] will-change-[translate] ${following ? 'transition-none' : swipe ? (swipe.settling ? 'transition-[translate] duration-[280ms] ease-[cubic-bezier(.2,.8,.2,1)]' : 'transition-none') : 'transition-[translate,opacity] duration-[400ms] ease-[cubic-bezier(.22,1,.36,1)]'} ${active >= 0 || following ? 'opacity-100' : 'opacity-0'}`}
+        style={{ translate: `${(following ? drag.position : swipe ? swipe.position : position) * 100}% 0` }}
+      >
+        <span ref={marker} className={`glass-highlight block size-full rounded-full transition-transform duration-200 ease-out ${following ? 'scale-[1.1]' : ''}`} />
+      </span>
       {TABS.map(({ href, label, icon: Icon }, index) => {
         const isActive = index === active;
         const isHighlighted = index === highlighted;
         return (
-          <li key={href} className="relative">
+          <li key={href} className="relative min-w-0 flex-1">
             <a
               href={href}
-              aria-label={label}
               aria-current={isActive ? 'page' : undefined}
               draggable={false}
               // Haptics come from the tab's own switch (below), not the library's tap catcher.
@@ -273,11 +265,11 @@ function Tabs({ active }: { active: number }) {
                 // Enter from a keyboard, would load the page from scratch: stop that and navigate in the app instead.
                 if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
                 switchControlTap();
-                // Move the glass on the tap rather than when the new page has loaded.
+                // Move the marker on the tap rather than when the new page has loaded.
                 if (index !== active) setPending({ to: index, from: active });
                 goToTab(href);
               }}
-              className={`relative flex h-10 w-12 items-center justify-center rounded-full transition-[color,transform] duration-300 active:scale-90 ${isHighlighted ? 'text-background' : 'text-muted hover:text-ink'}`}
+              className={`relative flex h-full flex-col items-center justify-center gap-1 text-[11px] leading-none transition-[color,transform] duration-200 active:scale-95 ${isHighlighted ? 'text-ink' : 'text-[#b4b4ba] hover:text-ink'}`}
             >
               <input
                 ref={toggle => {
@@ -289,7 +281,8 @@ function Tabs({ active }: { active: number }) {
                 aria-hidden
                 className={switchClass}
               />
-              <Icon size={19} strokeWidth={1.5} />
+              <Icon size={20} strokeWidth={isHighlighted ? 2 : 1.5} aria-hidden />
+              {label}
             </a>
           </li>
         );

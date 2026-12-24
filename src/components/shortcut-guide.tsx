@@ -255,7 +255,7 @@ export function ShortcutGuide() {
       </div>
       <div className="border-t border-line px-4 py-3">
         <div className="flex items-start gap-2.5" aria-live="polite">
-          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-alt font-mono text-[11px] text-muted">{step + 1}</span>
+          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-alt text-[11px] tabular-nums text-muted">{step + 1}</span>
           <div key={step} className="min-w-0 animate-[fade-up_.3s_ease]">
             <p className="text-[14px] font-medium text-ink">{current.title}</p>
             <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{current.detail}</p>

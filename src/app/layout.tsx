@@ -28,12 +28,13 @@ export const metadata: Metadata = {
   title: "Jeev",
   description: "Personal finance ledger",
   applicationName: "Jeev",
-  icons: { icon: "/favicon.png", apple: "/icons/apple-touch-icon.png" },
+  // icon.svg and favicon.ico are in this folder. Next links favicon.ico by itself, but not icon.svg once `icons` is set.
+  icons: { icon: { url: "/icon.svg", type: "image/svg+xml" }, apple: "/icons/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "Jeev", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0a0a",
+  themeColor: "#0b0b0c",
   viewportFit: "cover",
   // Fixed zoom like a native app. It also stops iOS zooming into a field when you tap it (its inputs are under 16px).
   width: "device-width",

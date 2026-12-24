@@ -9,7 +9,7 @@ function dayLabel(d: Date, now: Date): string {
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   if (d.toDateString() === now.toDateString()) return 'Today';
   if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return new Intl.DateTimeFormat('en-LK', { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' }).format(d);
+  return new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric' }).format(d);
 }
 
 /**
@@ -23,7 +23,7 @@ export function groupByMonthAndDay<T extends Pick<TransactionRow, 'occurred_at'>
     const monthKey = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
     let month = months.get(monthKey);
     if (!month) {
-      month = { key: monthKey, label: new Intl.DateTimeFormat('en-LK', { month: 'long', year: 'numeric' }).format(d), days: [] };
+      month = { key: monthKey, label: new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(d), days: [] };
       months.set(monthKey, month);
     }
     const dayKey = `${monthKey}-${pad(d.getDate())}`;

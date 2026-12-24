@@ -1,12 +1,12 @@
 'use client';
 
-import { Banknote } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { bankDomain } from '@/core/bank-names';
 import { CARD_NETWORKS, type CardNetwork } from '@/core/card-networks';
 import { matchMerchant } from '@/core/merchants';
 import type { CategoryRow } from '@/core/types';
+import { NOTE_PAPER } from './banknote';
 import { CategoryIcon } from './category-icon';
 
 /**
@@ -43,7 +43,7 @@ function SiteIcon({ src, size, alt, fallback, crop = true, onFail }: { src: stri
   return (
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
       {state === 'loading' ? fallback : null}
-      <span className={`absolute inset-0 overflow-hidden rounded-md bg-white transition-opacity duration-200 ${state === 'loaded' ? 'opacity-100' : 'opacity-0'}`}>
+      <span className={`absolute inset-0 overflow-hidden rounded-lg bg-white transition-opacity duration-200 ${state === 'loaded' ? 'opacity-100' : 'opacity-0'}`}>
         {hydrated ? <Image
           src={src}
           alt={alt}
@@ -72,7 +72,7 @@ function FileImage({ src, alt, width, height, className, style, fallback, backin
   const hydrated = useHydrated();
   if (!hydrated || badSrc === src || failed.has(src)) return <>{fallback}</>;
   const image = <Image src={src} alt={alt} width={width} height={height} unoptimized className={className} style={style} onError={() => { failed.add(src); setBadSrc(src); }} />;
-  return backing ? <span className="rounded-md bg-white px-1.5 py-1">{image}</span> : image;
+  return backing ? <span className="rounded-lg bg-white px-1.5 py-1">{image}</span> : image;
 }
 
 /** Websites Gemini found for merchants the directory doesn't know, loaded once per session. */
@@ -105,7 +105,7 @@ export function BankLogo({ bankName, size = 28 }: { bankName: string | null; siz
   const domain = bankDomain(bankName);
   const src = bundled ?? (domain ? `/api/logo/${domain}` : null);
   const initial = (
-    <span className="inline-flex shrink-0 items-center justify-center rounded-md bg-surface-alt text-[12px] font-medium text-muted" style={{ width: size, height: size }} aria-hidden>
+    <span className="inline-flex shrink-0 items-center justify-center rounded-lg bg-surface-alt text-xs font-medium text-muted" style={{ width: size, height: size }} aria-hidden>
       {(bankName ?? 'Cash').slice(0, 1)}
     </span>
   );
@@ -117,8 +117,8 @@ export function BankLogo({ bankName, size = 28 }: { bankName: string | null; siz
  * Card scheme logos, all official artwork (Visa and Mastercard bundled earlier, the rest from Wikimedia). Heights differ
  * so each looks about the same size: square badges need more height than long wordmarks.
  */
-const NETWORK_MARKS: Record<CardNetwork, { src: string; height: number; darkArtwork?: boolean }> = {
-  visa: { src: '/banks/visa.svg', height: 24 },
+const NETWORK_MARKS: Record<CardNetwork, { src: string; height: number; darkArtwork?: boolean; /** Drawn in white on a dark card, as the network prints it. */ whiteOnDark?: boolean }> = {
+  visa: { src: '/banks/visa.svg', height: 24, whiteOnDark: true },
   mastercard: { src: '/banks/mastercard.svg', height: 24 },
   amex: { src: '/banks/networks/amex.svg', height: 34 },
   unionpay: { src: '/banks/networks/unionpay.svg', height: 28 },
@@ -139,10 +139,10 @@ function networkLabel(network: CardNetwork): string {
 export function CardNetworkMark({ network, dark = false }: { network: CardNetwork | null | undefined; dark?: boolean }) {
   if (!network) return null;
   // Text stands in whenever the logo file is absent (the folder is optional, and so is each file in it).
-  const text = <span className={`text-[13px] font-medium ${dark ? 'text-white/85' : 'text-black/70'}`}>{networkLabel(network)}</span>;
+  const text = <span className={`text-sm font-medium ${dark ? 'text-white/85' : 'text-black/70'}`}>{networkLabel(network)}</span>;
   if (!HAS_BUNDLED_LOGOS) return text;
   const mark = NETWORK_MARKS[network];
-  return <FileImage src={mark.src} alt={networkLabel(network)} width={mark.height * 4} height={mark.height} className="w-auto max-w-[96px] object-contain" style={{ height: mark.height }}
+  return <FileImage src={mark.src} alt={networkLabel(network)} width={mark.height * 4} height={mark.height} className={`w-auto max-w-[96px] object-contain ${dark && mark.whiteOnDark ? 'brightness-0 invert' : ''}`} style={{ height: mark.height }}
     backing={dark && mark.darkArtwork} fallback={text} />;
 }
 
@@ -177,54 +177,34 @@ const BANK_WORDMARKS: Record<string, string> = !HAS_BUNDLED_LOGOS ? {} : {
   'Standard Chartered': '/banks/wordmarks/standardchartered.svg',
 };
 
-export interface CardTheme { background: string; dark: boolean }
+export interface CardTheme { background: string; dark: boolean; /** The colour of the shapes printed on the card. */ print: string }
+
+/** Each bank's own colour, for the shapes printed on its card. */
+const BANK_PRINT: Record<string, string> = {
+  'Sampath Bank': '#f07814', 'Hatton National Bank': '#28a0dc', 'Bank of Ceylon': '#f0b310', "People's Bank": '#a01420', 'Seylan Bank': '#dc1414',
+  'Nations Trust Bank': '#0078c8', 'National Savings Bank': '#a06400', 'DFCC Bank': '#ed1d24', 'Pan Asia Bank': '#dc1414', 'Union Bank': '#003c78',
+  'Cargills Bank': '#f06414', 'SDB Bank': '#0078c8', 'HSBC': '#db0011', 'Standard Chartered': '#0473ea',
+};
 
 /**
- * Card face colour. Most bank logos are dark artwork made for white, so cards default to a light pearl face;
- * Commercial Bank's logo is white-on-blue and sits on its brand blue. Cash is a plain dark card.
+ * Card face colours. Most bank logos are dark artwork made for white, so cards default to a light pearl face printed in the
+ * bank's colour; Commercial Bank's logo is white-on-blue and sits on its brand blue. Cash is note paper.
  */
 export function bankCardTheme(bankName: string | null): CardTheme {
-  if (!bankName) return { background: '#1d4433', dark: true }; // cash: banknote green
-  if (bankName === 'Commercial Bank') return { background: '#0a4fb3', dark: true };
-  return { background: '#f4f3ef', dark: false };
+  if (!bankName) return { background: NOTE_PAPER, dark: false, print: '#8a8778' }; // cash is drawn as a banknote
+  if (bankName === 'Commercial Bank') return { background: '#0a4fb3', dark: true, print: '#5da0ff' };
+  return { background: '#f4f3ef', dark: false, print: BANK_PRINT[bankName] ?? '#8a8778' };
 }
 
 /** The bank's full logo for a card face, or its icon and name when no wordmark is bundled. */
 export function BankWordmark({ bankName, dark }: { bankName: string | null; dark: boolean }) {
   const src = bankName ? BANK_WORDMARKS[bankName] : undefined;
   const nameAndIcon = (
-    <span className={`flex items-center gap-2 text-[15px] font-medium ${dark ? 'text-white' : 'text-[#111]'}`}>
-      {bankName ? <BankLogo bankName={bankName} size={28} /> : <CashMark size={28} />}
-      {bankName ?? 'Cash'}
+    <span className={`flex min-w-0 items-center gap-2 text-base font-medium ${dark ? 'text-white' : 'text-[#111]'}`}>
+      {bankName ? <BankLogo bankName={bankName} size={28} /> : null}
+      <span className="truncate">{bankName ?? 'Cash'}</span>
     </span>
   );
   if (!src) return nameAndIcon;
-  return <FileImage src={src} alt={bankName ?? ''} width={180} height={40} className="h-8 w-auto max-w-[55%] object-contain object-left" fallback={nameAndIcon} />;
-}
-
-/** Mark for the cash account, which has no bank logo: a banknote on a soft green tile. */
-export function CashMark({ size = 28 }: { size?: number }) {
-  return (
-    <span className="inline-flex shrink-0 items-center justify-center rounded-md bg-[#7fd1a6]/20" style={{ width: size, height: size }} aria-hidden>
-      <Banknote size={Math.round(size * 0.62)} className="text-[#9be3bb]" strokeWidth={1.8} />
-    </span>
-  );
-}
-
-/** A miniature of the account's card (its colour and logo), for lists. Wide wordmarks fit it without cropping. */
-export function CardThumbnail({ bankName, width = 40 }: { bankName: string | null; width?: number }) {
-  const theme = bankCardTheme(bankName);
-  const src = bankName ? BANK_WORDMARKS[bankName] : undefined;
-  const initials = bankName
-    ? <span className={`text-[9px] font-medium ${theme.dark ? 'text-white/80' : 'text-black/70'}`}>{bankName.slice(0, 3).toUpperCase()}</span>
-    : <Banknote size={Math.round(width * 0.36)} className="mx-auto text-[#9be3bb]" strokeWidth={1.8} />;
-  return (
-    <span
-      className="relative inline-flex shrink-0 items-center overflow-hidden rounded-[5px] px-[4px] shadow-[inset_0_0_0_0.5px_rgba(255,255,255,.14)]"
-      style={{ width, height: Math.round(width / 1.586), backgroundColor: theme.background }}
-      aria-hidden
-    >
-      {src ? <FileImage src={src} alt="" width={width} height={16} className="h-[42%] w-auto max-w-full object-contain object-left" fallback={initials} /> : initials}
-    </span>
-  );
+  return <FileImage src={src} alt={bankName ?? ''} width={180} height={40} className={`h-8 w-auto max-w-[55%] object-contain object-left ${dark ? '' : 'mix-blend-multiply'}`} fallback={nameAndIcon} />;
 }

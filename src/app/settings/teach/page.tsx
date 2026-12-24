@@ -10,7 +10,7 @@ import { useSync } from '@/sync/sync-provider';
 interface Template { id: string; bank: string; direction: string; currency: string; sample: string }
 interface Unreadable { id: string; sender: string | null; body: string | null }
 const DIRECTIONS = [['expense', 'Money spent'], ['income', 'Money received'], ['transfer', 'Transfer'], ['refund', 'Refund']] as const;
-const input = 'mb-3 h-11 w-full rounded-xl border border-transparent bg-surface px-3 text-[14px] text-ink outline-none';
+const input = 'mb-3 h-11 w-full rounded-xl border border-transparent bg-surface px-3 text-sm text-ink outline-none';
 
 export default function Teach() {
   const { status } = useSync();
@@ -80,9 +80,9 @@ export default function Teach() {
   return (
     <Screen>
       {dialog}
-      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-[13px] text-muted"><ChevronLeft size={16} />Settings</Link>
+      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-sm text-muted"><ChevronLeft size={16} />Settings</Link>
       <Header title="Teach Jeev a message" />
-      <p className="mb-2 px-1 text-[13px] leading-relaxed text-muted">
+      <p className="mb-2 px-1 text-sm leading-relaxed text-muted">
         Paste a bank SMS Jeev cannot read yet, say what each part is, and it will read every message that looks like it. Anything it reads this way is left for you to review.
       </p>
 
@@ -92,8 +92,8 @@ export default function Teach() {
           <Card className="mb-2 divide-y divide-line py-0">
             {unreadable.map(m => (
               <button key={m.id} type="button" onClick={() => { setSample(m.body ?? ''); setBank(''); setNote(null); }} className="block w-full py-3 text-left">
-                <span className="block text-[12px] text-subtle">{m.sender}</span>
-                <span className="line-clamp-2 text-[13px]">{m.body}</span>
+                <span className="block text-xs text-subtle">{m.sender}</span>
+                <span className="line-clamp-2 text-sm">{m.body}</span>
               </button>
             ))}
           </Card>
@@ -102,16 +102,16 @@ export default function Teach() {
 
       <SectionTitle title="Example message" />
       <Card>
-        {status === 'signed-out' ? <p className="text-[13px] text-muted">Sign in to teach Jeev.</p> : (
+        {status === 'signed-out' ? <p className="text-sm text-muted">Sign in to teach Jeev.</p> : (
           <>
             <textarea value={sample} onChange={e => setSample(e.target.value)} rows={4} placeholder="Paste a bank SMS here" className={`${input} h-auto py-2`} />
-            <button type="button" disabled={busy || sample.trim().length < 15} onClick={() => void read()} className="mb-4 h-11 w-full rounded-lg bg-surface-alt text-[14px] font-medium text-ink disabled:opacity-50">Read it</button>
-            <p className="mb-1.5 text-[12px] font-medium text-subtle">What it says</p>
+            <button type="button" disabled={busy || sample.trim().length < 15} onClick={() => void read()} className="mb-4 h-11 w-full rounded-xl bg-surface-alt text-sm font-medium text-ink disabled:opacity-50">Read it</button>
+            <p className="mb-1.5 text-xs font-medium text-subtle">What it says</p>
             <input value={bank} onChange={e => setBank(e.target.value)} placeholder="Bank, like Sampath Bank" className={input} />
             <div className="mb-3 flex flex-wrap gap-2">
               {DIRECTIONS.map(([value, label]) => (
                 <button key={value} type="button" aria-pressed={direction === value} onClick={() => setDirection(value)}
-                  className={`h-8 rounded-lg border px-2.5 text-[13px] ${direction === value ? 'border-transparent bg-ink text-background' : 'border-line text-muted'}`}>{label}</button>
+                  className={`h-8 rounded-lg border px-2.5 text-sm ${direction === value ? 'border-transparent bg-ink text-background' : 'border-line text-muted'}`}>{label}</button>
               ))}
             </div>
             <div className="flex gap-2">
@@ -120,10 +120,10 @@ export default function Teach() {
             </div>
             <input value={merchant} onChange={e => setMerchant(e.target.value)} placeholder="Merchant or payer, as written" className={input} />
             <input value={lastFour} onChange={e => setLastFour(e.target.value.replace(/\D/g, ''))} maxLength={4} inputMode="numeric" placeholder="Card or account last 4 digits (optional)" className={input} />
-            <button type="button" disabled={busy || !sample.trim() || !bank.trim() || !amount.trim()} onClick={() => void save()} className="h-11 w-full rounded-xl bg-accent text-[14px] font-medium text-accent-ink disabled:opacity-50">Teach Jeev this format</button>
+            <button type="button" disabled={busy || !sample.trim() || !bank.trim() || !amount.trim()} onClick={() => void save()} className="h-11 w-full rounded-xl bg-accent text-sm font-medium text-accent-ink disabled:opacity-50">Teach Jeev this format</button>
           </>
         )}
-        {note ? <p className="mt-3 text-[12px] leading-relaxed text-muted">{note}</p> : null}
+        {note ? <p className="mt-3 text-xs leading-relaxed text-muted">{note}</p> : null}
       </Card>
 
       {templates.length ? (
@@ -133,8 +133,8 @@ export default function Teach() {
             {templates.map(t => (
               <div key={t.id} className="flex items-center gap-3 py-3">
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[13px]">{t.bank} · {t.direction} · {t.currency}</span>
-                  <span className="line-clamp-1 text-[12px] text-muted">{t.sample}</span>
+                  <span className="block text-sm">{t.bank} · {t.direction} · {t.currency}</span>
+                  <span className="line-clamp-1 text-xs text-muted">{t.sample}</span>
                 </span>
                 <button type="button" aria-label="Forget this format" onClick={() => askRemove(t.id)} className="text-muted"><Trash2 size={16} /></button>
               </div>

@@ -28,39 +28,39 @@ export function ComingUp() {
       <SectionTitle title="Coming up" />
       <Card className="divide-y divide-line px-5 py-0">
         <Link href="/owed" className="flex items-center gap-3 py-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-surface-alt"><HandCoins size={16} className="text-muted" /></span>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-alt"><HandCoins size={16} className="text-muted" /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14px]">To receive</span>
-            <span className="block truncate text-[12px] text-muted">
+            <span className="block text-sm">To receive</span>
+            <span className="block truncate text-xs text-muted">
               {lent.length ? `${lent.length} ${lent.length === 1 ? 'person owes' : 'people owe'} you` : 'Nobody owes you'}
             </span>
           </span>
-          <Money minor={owed} className={`text-[13px] ${owed > 0 ? 'text-income' : 'text-subtle'}`} />
+          <Money minor={owed} className={`text-sm ${owed > 0 ? 'text-income' : 'text-subtle'}`} />
           <ChevronRight size={16} className="text-subtle" />
         </Link>
         <Link href="/to-pay" className="flex items-center gap-3 py-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-surface-alt"><ArrowUpRight size={16} className="text-muted" /></span>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-alt"><ArrowUpRight size={16} className="text-muted" /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14px]">To pay back</span>
-            <span className="block truncate text-[12px] text-muted">
+            <span className="block text-sm">To pay back</span>
+            <span className="block truncate text-xs text-muted">
               {borrowed.length ? `${borrowed.length} ${borrowed.length === 1 ? 'person' : 'people'} you owe` : 'You owe nobody'}
             </span>
           </span>
-          <Money minor={owe} className={`text-[13px] ${owe > 0 ? 'text-expense' : 'text-subtle'}`} />
+          <Money minor={owe} className={`text-sm ${owe > 0 ? 'text-expense' : 'text-subtle'}`} />
           <ChevronRight size={16} className="text-subtle" />
         </Link>
         <Link href="/recurring" className="flex items-center gap-3 py-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-surface-alt"><Repeat size={16} className="text-muted" /></span>
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-alt"><Repeat size={16} className="text-muted" /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14px]">Recurring</span>
-            <span className="block truncate text-[12px] text-muted">
+            <span className="block text-sm">Recurring</span>
+            <span className="block truncate text-xs text-muted">
               {next && nextLabel ? <>{next.name} · <span className={nextLabel.tone === 'overdue' ? 'text-expense' : nextLabel.tone === 'soon' ? 'text-warning' : ''}>{nextLabel.text}</span></> : 'Subscriptions and instalments'}
             </span>
           </span>
           {active.length ? (
             leftThisMonth > 0
-              ? <span className="text-[12px] text-muted"><Money minor={leftThisMonth} className="text-[13px] text-ink" /> left</span>
-              : <span className="text-[12px] text-subtle">All paid</span>
+              ? <span className="text-xs text-muted"><Money minor={leftThisMonth} className="text-sm text-ink" /> left</span>
+              : <span className="text-xs text-subtle">All paid</span>
           ) : null}
           <ChevronRight size={16} className="text-subtle" />
         </Link>

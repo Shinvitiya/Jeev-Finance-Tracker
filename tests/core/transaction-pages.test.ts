@@ -55,6 +55,14 @@ test('filters and search apply before paging', () => {
   assert.deepEqual(pageTransactions(rows, { ...base, search: 'GIFT' }).items.map(t => t.id), ['f']);
 });
 
+test('a date range applies on every page, with the end left out', () => {
+  const range = { start: '2026-12-03T10:00:00.000Z', end: '2026-12-06T10:00:00.000Z' };
+  const first = pageTransactions(rows, { ...base, range });
+  assert.deepEqual(first.items.map(t => t.id), ['e', 'd', 'c']);
+  assert.deepEqual(pageTransactions(rows, { ...base, range, cursor: first.nextCursor }).items.map(t => t.id), ['b']);
+  assert.deepEqual(pageTransactions(rows, { ...base, range, filter: 'income' }).items.map(t => t.id), ['d']);
+});
+
 test('cursors round-trip, and malformed cursors start from the beginning', () => {
   assert.deepEqual(decodeCursor(encodeCursor(rows[0])), { occurredAt: rows[0].occurred_at, id: 'a' });
   assert.equal(decodeCursor('garbage'), null);

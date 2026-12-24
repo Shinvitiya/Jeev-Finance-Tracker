@@ -191,7 +191,7 @@ export function InstallWalkthrough({ platform, host, direct }: { platform: Insta
       </div>
       {direct ? null : <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-3">
         <p className="flex min-w-0 items-center gap-2.5 text-[13px] font-medium text-ink" aria-live="polite">
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-alt font-mono text-[11px] text-muted">
+          <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-alt text-[11px] tabular-nums text-muted">
             {step + 1}
           </span>
           <span key={step} className="truncate animate-[fade-up_.3s_ease]">{steps[step]}</span>
@@ -222,7 +222,7 @@ function MiniJeev() {
     <div className="px-3 pt-1">
       <p className="text-[9px] font-medium text-ink">Home</p>
       <p className="mt-2.5 text-[6.5px] text-muted">Spent</p>
-      <p className="font-mono text-[14px] font-medium text-ink">LKR 30,519.00</p>
+      <p className="text-[14px] font-medium tabular-nums text-ink">LKR 30,519.00</p>
       <div className="mt-2 flex h-14 items-end gap-[3px]">
         {bars.map((height, index) => (
           <span key={index} className={`flex-1 rounded-[1.5px] ${index === bars.length - 1 ? 'bg-accent' : 'bg-surface-alt'}`} style={{ height: `${height}%` }} />

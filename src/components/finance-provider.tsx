@@ -4,17 +4,19 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { billProblem, buildBill, endBill, markPaid, paymentTransaction, resumeBill, unmarkPaid, type BillInput } from '@/core/bills';
 import { buildCostTemplate, costTemplateProblem, templateTransactions, type CostTemplateInput } from '@/core/cost-templates';
 import { newId } from '@/core/ids';
-import { atDate, formatLocalDate } from '@/core/local-date';
+import { atDate, formatLocalDate, parseLocalDate } from '@/core/local-date';
 import { buildIou, iouProblem, paidMinor, recordPayment, removePayment, type IouInput } from '@/core/ious';
 import { removeAccount } from '@/core/new-account';
 import { withBudget, withoutBudget } from '@/core/new-budget';
 import { orderByIds } from '@/core/reorder';
 import { confirmTransaction } from '@/core/review';
+import { periodOf, type Period } from '@/core/period';
 import { pageTransactions, type TransactionPage, type TransactionQuery } from '@/core/transaction-pages';
 import { knownTripName, renameTrip as renamed, setTrip as withTripSet, tripOf, withTrip } from '@/core/trips';
 import type { AccountRow, BudgetCategoryRow, BudgetRow, CategoryRow, CostTemplateItem, Direction, TransactionRow } from '@/core/types';
 import { DEFAULT_CATEGORIES } from '@/lib/categories';
 import { emptyFinanceData, type FinanceData } from '@/lib/finance-data';
+import { AppSkeleton } from './skeleton';
 import { fromStored, loadData, readStored, rebaseData, saveChanges, toStored, type StoredData } from '@/local/store';
 
 export interface TransactionInput {
@@ -38,6 +40,9 @@ interface FinanceState extends FinanceData {
   categories: CategoryRow[];
   month: Date;
   setMonth: (month: Date) => void;
+  /** What Insights shows: the month above, or a day or year picked there. Picking a month on either page moves both. */
+  period: Period;
+  setPeriod: (period: Period) => void;
   saveTransaction: (input: TransactionInput) => void;
   deleteTransaction: (id: string) => void;
   /** Puts back a transaction that was just deleted, as it was. */
@@ -64,9 +69,9 @@ interface FinanceState extends FinanceData {
   saveIou: (input: IouInput, id?: string) => void;
   /** Removes an IOU. Income it already created stays in Activity. */
   deleteIou: (id: string) => void;
-  /** Records a full or part payment. With `countAsIncome` (a "to receive" IOU only) it also adds an income transaction. */
-  payIou: (id: string, payment: { amountMinor: number; accountId: string | null; countAsIncome: boolean }) => void;
-  /** Takes back a payment recorded by mistake, along with the income it added, if any. */
+  /** Records a full or part payment. With `log` (a "to receive" IOU only) it also adds its transaction, as income or as money coming back. */
+  payIou: (id: string, payment: { amountMinor: number; accountId: string | null; log: boolean; countAsIncome: boolean }) => void;
+  /** Takes back a payment recorded by mistake, along with the transaction it logged, if any. */
   undoIouPayment: (id: string, index: number) => void;
   /** Adds a subscription or instalment plan, or replaces the one with this id. Does nothing if the details are invalid. */
   saveBill: (input: BillInput, id?: string) => void;
@@ -104,7 +109,10 @@ const FinanceContext = createContext<FinanceState | null>(null);
 export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<FinanceData | null>(null);
   // Set on mount, not during render, so the prerender never bakes in a build-time date.
-  const [month, setMonth] = useState<Date | null>(null);
+  const [month, setMonthOnly] = useState<Date | null>(null);
+  const [picked, setPicked] = useState<Period | null>(null);
+  const setMonth = useCallback((next: Date) => { setMonthOnly(next); setPicked(null); }, []);
+  const setPeriod = useCallback((next: Period) => (next.unit === 'month' ? setMonth(parseLocalDate(next.date)) : setPicked(next)), [setMonth]);
 
   // The last copy written to IndexedDB, to work out what a change touched. Saves run one after another so they can't overlap.
   const persisted = useRef<StoredData | null>(null);
@@ -120,13 +128,13 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       if (cancelled) return;
       persisted.current = stored;
       setData(fromStored(stored));
-      setMonth(new Date());
+      setMonthOnly(new Date());
     }).catch(() => {
       // IndexedDB can be unavailable (some private modes). Run from memory rather than not at all.
       if (cancelled) return;
       persisted.current = toStored(emptyFinanceData());
       setData(emptyFinanceData());
-      setMonth(new Date());
+      setMonthOnly(new Date());
     });
     return () => { cancelled = true; };
   }, []);
@@ -234,7 +242,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     setData(current => current && { ...current, ious: current.ious.filter(i => i.id !== id) });
   }, []);
 
-  const payIou = useCallback((id: string, payment: { amountMinor: number; accountId: string | null; countAsIncome: boolean }) => {
+  const payIou = useCallback((id: string, payment: { amountMinor: number; accountId: string | null; log: boolean; countAsIncome: boolean }) => {
     setData(current => {
       const iou = current?.ious.find(i => i.id === id);
       if (!current || !iou) return current;
@@ -365,13 +373,13 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     ...data,
     transactions: [...data.transactions].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)),
     costTemplates: [...data.costTemplates].sort((a, b) => a.name.localeCompare(b.name)),
-    categories: DEFAULT_CATEGORIES, month, setMonth, saveTransaction, deleteTransaction, restoreTransaction, confirmTransaction: confirm, setTrip, renameTrip, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget,
+    categories: DEFAULT_CATEGORIES, month, setMonth, period: picked ?? periodOf('month', month), setPeriod, saveTransaction, deleteTransaction, restoreTransaction, confirmTransaction: confirm, setTrip, renameTrip, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget,
     saveIou, deleteIou, payIou, undoIouPayment, saveBill, deleteBill, payBill, undoBillPayment, setBillEnded, saveCostTemplate, deleteCostTemplate, logCostTemplate, restoreData, reloadFromStorage, loadTransactions,
-  }, [data, month, saveTransaction, deleteTransaction, restoreTransaction, confirm, setTrip, renameTrip, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget, saveIou, deleteIou, payIou, undoIouPayment, saveBill, deleteBill, payBill, undoBillPayment, setBillEnded, saveCostTemplate, deleteCostTemplate, logCostTemplate, restoreData, reloadFromStorage, loadTransactions]);
+  }, [data, month, setMonth, picked, setPeriod, saveTransaction, deleteTransaction, restoreTransaction, confirm, setTrip, renameTrip, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget, saveIou, deleteIou, payIou, undoIouPayment, saveBill, deleteBill, payBill, undoBillPayment, setBillEnded, saveCostTemplate, deleteCostTemplate, logCostTemplate, restoreData, reloadFromStorage, loadTransactions]);
 
   // The refs are only read inside callbacks and effects, never during render; the rule can't see that through `value`.
   // eslint-disable-next-line react-hooks/refs
-  if (!value) return <div className="flex flex-1 items-center justify-center text-sm text-muted">Loading…</div>;
+  if (!value) return <AppSkeleton />;
   return <FinanceContext.Provider value={value}>{children}</FinanceContext.Provider>;
 }
 

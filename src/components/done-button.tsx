@@ -19,7 +19,7 @@ export function DoneButton({ children, done, onPress }: { children: React.ReactN
 
   return (
     <button type="button" disabled={pressed} onClick={() => { if (onPress()) setPressed(true); }}
-      className={`flex h-11 w-full items-center justify-center gap-2 rounded-lg text-[14px] font-medium text-background transition-[background-color,transform] duration-200 active:scale-[.98] ${pressed ? 'bg-income' : 'bg-ink'}`}>
+      className={`flex h-11 w-full items-center justify-center gap-2 rounded-lg text-sm font-medium text-background transition-[background-color,transform] duration-200 active:scale-[.98] ${pressed ? 'bg-income' : 'bg-ink'}`}>
       {pressed ? <><Check size={18} strokeWidth={2.5} aria-hidden className="animate-[icon-pop_.3s_ease-out] motion-reduce:animate-none" />{done}</> : children}
     </button>
   );

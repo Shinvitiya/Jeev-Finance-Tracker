@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { buildIou, iouProblem, isSettled, outstandingByCurrency, outstandingMinor, paidMinor, parsePayments, recordPayment, removePayment, type IouInput } from '../../src/core/ious';
+import { buildIou, iouProblem, isArrival, isSettled, outstandingByCurrency, outstandingMinor, paidMinor, parsePayments, recordPayment, removePayment, type IouInput } from '../../src/core/ious';
 import type { AccountRow, IouRow, TransactionRow } from '../../src/core/types';
+import { spendInRange } from '../../src/core/summary';
 import { accountDisplays } from '../../src/lib/balances';
 
 const T0 = '2026-12-01T09:00:00.000Z';
@@ -10,8 +11,8 @@ const iou = (over: Partial<IouRow> = {}): IouRow => ({
   id: 'i1', kind: 'lent', person: 'Kasun', amount_minor: 500000, currency: 'LKR', account_id: 'a1', note: null, opened_at: T0,
   due_date: null, payments_json: '[]', created_at: T0, updated_at: T0, ...over,
 });
-const pay = (amountMinor: number, over: Partial<{ accountId: string | null; countAsIncome: boolean }> = {}) =>
-  ({ amountMinor, accountId: 'a1', countAsIncome: false, at: T1, ...over });
+const pay = (amountMinor: number, over: Partial<{ accountId: string | null; log: boolean; countAsIncome: boolean }> = {}) =>
+  ({ amountMinor, accountId: 'a1', log: false, countAsIncome: false, at: T1, ...over });
 
 describe('payments', () => {
   it('track what is paid and what is outstanding, and settle when nothing is left', () => {
@@ -42,18 +43,32 @@ describe('income', () => {
   it('is only added when a "to receive" payment is explicitly counted as income', () => {
     const plain = recordPayment(iou(), pay(500000), 't1');
     assert.equal(plain.transaction, null);
-    const counted = recordPayment(iou(), pay(500000, { countAsIncome: true }), 't1');
+    const counted = recordPayment(iou(), pay(500000, { log: true, countAsIncome: true }), 't1');
     assert.equal(counted.transaction?.direction, 'income');
     assert.equal(counted.transaction?.merchant, 'Kasun');
     assert.equal(counted.transaction?.amount_minor, 500000);
     assert.equal(parsePayments(counted.iou.payments_json)[0].transaction_id, 't1');
   });
+  it('is not what a friend paying you back is logged as, but the account still gets the money', () => {
+    const { iou: after, transaction } = recordPayment(iou({ note: 'Dinner' }), pay(200000, { log: true }), 't1');
+    assert.ok(transaction && isArrival(transaction));
+    assert.deepEqual([transaction.direction, transaction.account_id, transaction.transfer_account_id, transaction.merchant, transaction.notes], ['transfer', null, 'a1', 'Kasun', 'Dinner']);
+    assert.deepEqual([parsePayments(after.payments_json)[0].transaction_id, outstandingMinor(after)], ['t1', 300000]);
+    const account = { id: 'a1', type: 'savings', currency: 'LKR', starting_balance_minor: 1000000, last_reported_balance_minor: null, balance_as_of: null, created_at: T0, updated_at: T0 } as AccountRow;
+    assert.equal(accountDisplays([account], [transaction])[0].amountMinor, 1200000);
+    assert.equal(spendInRange([transaction], { start: T0, end: '2027-01-01T00:00:00.000Z' }), 0);
+  });
+  it('is not confused with a card payment whose paying account was deleted, or a transfer to nowhere', () => {
+    const { transaction } = recordPayment(iou(), pay(1000, { log: true }), 't1');
+    assert.equal(isArrival({ ...transaction!, description: null }), false);
+    assert.equal(isArrival({ ...transaction!, transfer_account_id: null }), false);
+  });
   it('is never added when paying back what you borrowed', () => {
-    const repaid = recordPayment(iou({ kind: 'borrowed' }), pay(1000, { countAsIncome: true }), 't1');
+    const repaid = recordPayment(iou({ kind: 'borrowed' }), pay(1000, { log: true, countAsIncome: true }), 't1');
     assert.equal(repaid.transaction, null);
   });
   it('hands back the transaction to delete when a counted payment is taken back off', () => {
-    const counted = recordPayment(iou(), pay(1000, { countAsIncome: true }), 't9').iou;
+    const counted = recordPayment(iou(), pay(1000, { log: true, countAsIncome: true }), 't9').iou;
     assert.equal(removePayment(counted, 0, T1).transactionId, 't9');
   });
 });
@@ -75,7 +90,7 @@ describe('account balances', () => {
     assert.equal(accountDisplays([account], [])[0].amountMinor, 1000000);
   });
   it('only change when a payment is explicitly counted as income, through its transaction', () => {
-    const counted = recordPayment(iou(), pay(200000, { countAsIncome: true }), 't1');
+    const counted = recordPayment(iou(), pay(200000, { log: true, countAsIncome: true }), 't1');
     assert.equal(counted.transaction?.direction, 'income');
     assert.equal(accountDisplays([account], [income(200000)])[0].amountMinor, 1200000);
     assert.equal(recordPayment(iou(), pay(200000), 't2').transaction, null);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { accountChanges, budgetProgress, monthSummary, periodPace, spendInFirstDays, yearFlow } from '../../src/core/summary';
+import { accountChanges, budgetProgress, monthSummary, periodPace, spendInRange, yearFlow } from '../../src/core/summary';
 import type { BudgetRow, CategoryRow, TransactionRow } from '../../src/core/types';
 
 const at = (y: number, m: number, d: number) => new Date(y, m, d, 12).toISOString();
@@ -47,7 +47,7 @@ test('year flow groups by month', () => {
   assert.equal(flow.length, 12);
 });
 
-test('spend in first days counts only that stretch of the month and clamps to its length', () => {
+test('spend in a range counts only confirmed spending in it, with refunds taken off', () => {
   const txs = [
     tx({ amount_minor: 3000, occurred_at: at(2026, 10, 2) }),
     tx({ amount_minor: 4000, occurred_at: at(2026, 10, 8) }),
@@ -56,10 +56,10 @@ test('spend in first days counts only that stretch of the month and clamps to it
     tx({ amount_minor: 7000, review_status: 'needs_review', occurred_at: at(2026, 10, 3) }),
     tx({ amount_minor: 1000, occurred_at: at(2026, 9, 31) }),
   ];
-  const november = new Date(2026, 10, 15);
-  assert.equal(spendInFirstDays(txs, november, 8), 6500);
-  assert.equal(spendInFirstDays(txs, november, 31), 15500);
-  assert.equal(spendInFirstDays(txs, november, 0), 0);
+  const spend = (from: [number, number], until: [number, number]) => spendInRange(txs, { start: new Date(2026, ...from).toISOString(), end: new Date(2026, ...until).toISOString() });
+  assert.equal(spend([10, 1], [10, 9]), 6500);
+  assert.equal(spend([10, 1], [11, 1]), 15500);
+  assert.equal(spend([10, 5], [10, 6]), 0);
 });
 
 test('a transfer takes money from one account and adds it to the other', () => {

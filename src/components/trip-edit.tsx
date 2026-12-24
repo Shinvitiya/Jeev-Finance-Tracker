@@ -58,7 +58,7 @@ export function TripEdit({ name: original, rows, onClose, onSaved, onRemoved }: 
       <form onSubmit={save} noValidate>
         <Label htmlFor="trip-rename">Name</Label>
         <input id="trip-rename" value={name} maxLength={MAX_TRIP_NAME} onChange={e => { setName(e.target.value); setError(null); }} className={inputClass} />
-        <p className="mb-1.5 px-0.5 text-[12px] text-muted">Untick what doesn&apos;t belong</p>
+        <p className="mb-1.5 px-0.5 text-xs text-muted">Untick what doesn&apos;t belong</p>
         <Card className="mb-5 px-3 py-1">
           <TripTicks rows={rows.map(transaction => ({ transaction, on: !off.has(transaction.id) }))} onToggle={(id, on) => {
             const next = new Set(off);
@@ -67,9 +67,9 @@ export function TripEdit({ name: original, rows, onClose, onSaved, onRemoved }: 
             setError(null);
           }} />
         </Card>
-        {error ? <p role="alert" className="mb-4 text-[13px] text-expense">{error}</p> : null}
-        <button type="submit" className="h-11 w-full rounded-lg bg-ink text-[14px] font-medium text-background transition-transform active:scale-[.98]">Save changes</button>
-        <button type="button" onClick={remove} className="mt-2 h-11 w-full text-[14px] font-medium text-expense">Remove trip</button>
+        {error ? <p role="alert" className="mb-4 text-sm text-expense">{error}</p> : null}
+        <button type="submit" className="h-11 w-full rounded-xl bg-ink text-sm font-medium text-background transition-transform active:scale-[.98]">Save changes</button>
+        <button type="button" onClick={remove} className="mt-2 h-11 w-full text-sm font-medium text-expense">Remove trip</button>
       </form>
     </Screen>
   );

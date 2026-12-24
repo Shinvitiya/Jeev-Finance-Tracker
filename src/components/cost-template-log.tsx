@@ -50,13 +50,13 @@ export function CostTemplateLog({ template, onLogged }: { template: CostTemplate
                 <span className={`flex min-w-0 flex-1 items-center gap-3 ${on ? '' : 'opacity-45'}`}>
                   <MerchantLogo merchant={item.merchant} category={category} size={28} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] text-ink">{item.merchant}</span>
-                    <span className="block truncate text-[12px] text-muted">{[category?.name ?? 'No category', item.note].filter(Boolean).join(' · ')}</span>
+                    <span className="block truncate text-sm text-ink">{item.merchant}</span>
+                    <span className="block truncate text-xs text-muted">{[category?.name ?? 'No category', item.note].filter(Boolean).join(' · ')}</span>
                   </span>
                 </span>
               </button>
               <input inputMode="decimal" value={amount} disabled={!on} onChange={e => change(index, { amount: e.target.value })} aria-label={`Amount for ${item.merchant}`}
-                className="w-24 shrink-0 rounded-lg bg-surface-alt px-2 py-1.5 text-right font-mono text-[14px] tabular-nums text-ink outline-none focus:ring-1 focus:ring-ink/30 disabled:opacity-45" />
+                className="w-24 shrink-0 rounded-lg bg-surface-alt px-2 py-1.5 text-right text-sm tabular-nums text-ink outline-none focus:ring-1 focus:ring-ink/30 disabled:opacity-45" />
             </li>
           );
         })}
@@ -65,8 +65,8 @@ export function CostTemplateLog({ template, onLogged }: { template: CostTemplate
       <Label>Paid from</Label>
       <div className="mb-5"><AccountChips accounts={usable} value={accountId} onChange={setAccountId} /></div>
 
-      {error ? <p role="alert" className="mb-4 text-[13px] text-expense">{error}</p> : null}
-      <button type="button" onClick={log} className="h-11 w-full rounded-lg bg-ink text-[14px] font-medium text-background transition-transform active:scale-[.98]">
+      {error ? <p role="alert" className="mb-4 text-sm text-expense">{error}</p> : null}
+      <button type="button" onClick={log} className="h-11 w-full rounded-xl bg-ink text-sm font-medium text-background transition-transform active:scale-[.98]">
         Log {chosen.length} expense{chosen.length === 1 ? '' : 's'} · {formatMoney(itemsTotal(chosen), template.currency)}
       </button>
     </>

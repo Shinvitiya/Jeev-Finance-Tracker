@@ -50,4 +50,4 @@ export function restoreSwitch(toggle: HTMLInputElement, startedAt: number) {
 }
 
 /** The classes of the switch itself, filling the control it belongs to. */
-export const switchClass = 'absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-full opacity-0 [-webkit-tap-highlight-color:transparent]';
+export const switchClass = 'absolute inset-0 m-0 size-full cursor-pointer appearance-none opacity-0 [-webkit-tap-highlight-color:transparent]';

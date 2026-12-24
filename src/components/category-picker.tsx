@@ -10,7 +10,7 @@ import { useFinance } from './finance-provider';
 /** Two rows of four, the last place being the way to the rest. */
 const SHORT_COUNT = 7;
 const tileClass = 'flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-1 pb-2 pt-2.5 text-center transition-colors';
-const nameClass = 'line-clamp-2 min-h-[26px] w-full text-[11px] leading-[13px]';
+const nameClass = 'line-clamp-2 min-h-[26px] w-full text-xs leading-[13px]';
 
 /**
  * Categories as pictures to pick from, the ones used most first and the rest behind "All". Tapping a selected one again lets go
@@ -28,7 +28,7 @@ export function CategoryPicker({ label, none, categories, selected, onToggle, on
 
   return (
     <div role="group" aria-label={label}>
-      <div className="mb-1.5 flex h-5 items-center justify-between px-0.5 text-[12px]">
+      <div className="mb-1.5 flex h-5 items-center justify-between px-0.5 text-xs">
         <span className="font-medium text-subtle">{label}</span>
         {selected.length ? <button type="button" onClick={onClear} className="-my-2 -mr-2 px-2 py-2 font-medium text-muted hover:text-ink">Clear</button> : <span className="text-subtle">{none}</span>}
       </div>

@@ -41,10 +41,10 @@ function Status({ bill }: { bill: BillRow }) {
   }
 
   const receipt = recorded && recorded.count === bill.paid_count ? (
-    <div role="status" className="mt-3 flex animate-[fade-up_.25s_ease-out] items-start gap-3 rounded-lg bg-surface-alt px-3 py-2.5 text-[13px]">
+    <div role="status" className="mt-3 flex animate-[fade-up_.25s_ease-out] items-start gap-3 rounded-lg bg-surface-alt px-3 py-2.5 text-sm">
       <span className="min-w-0 flex-1">
         <span className="block text-ink">{formatDay(recorded.dueDate, today)} payment marked paid</span>
-        <span className="block text-[12px] text-muted">{recorded.transactionId ? 'Added to Activity' : 'Not added to Activity'}{due ? ` · next due ${formatDay(due, today)}` : ' · that was the last one'}</span>
+        <span className="block text-xs text-muted">{recorded.transactionId ? 'Added to Activity' : 'Not added to Activity'}{due ? ` · next due ${formatDay(due, today)}` : ' · that was the last one'}</span>
       </span>
       <button type="button" onClick={() => { undoBillPayment(bill.id, recorded.transactionId); setRecorded(null); }} className="-my-1 h-8 shrink-0 px-1 font-medium text-ink">Undo</button>
     </div>
@@ -61,14 +61,14 @@ function Status({ bill }: { bill: BillRow }) {
     <>
       {dialog}
       <Card className="mb-5">
-        <p className="text-[12px] text-muted">{status === 'active' ? 'Next payment' : status === 'completed' ? 'All paid' : 'Ended'}</p>
+        <p className="text-xs text-muted">{status === 'active' ? 'Next payment' : status === 'completed' ? 'All paid' : 'Ended'}</p>
         {due && label ? (
           <p className="mt-1 flex items-baseline justify-between gap-3">
-            <Money minor={bill.amount_minor} currency={bill.currency} className="text-[32px] font-normal leading-none" />
-            <span className={`text-[13px] ${label.tone === 'overdue' ? 'text-expense' : label.tone === 'soon' ? 'text-warning' : 'text-muted'}`}>{label.text}</span>
+            <Money minor={bill.amount_minor} currency={bill.currency} className="text-figure font-normal leading-none" />
+            <span className={`text-sm ${label.tone === 'overdue' ? 'text-expense' : label.tone === 'soon' ? 'text-warning' : 'text-muted'}`}>{label.text}</span>
           </p>
         ) : null}
-        <p className="mt-2 text-[12px] leading-relaxed text-muted">
+        <p className="mt-2 text-xs leading-relaxed text-muted">
           {scheduleLabel(bill)}
           {due ? ` · due ${formatDay(due, today)}` : ''}
           {fixed ? ` · ${Math.min(bill.paid_count, bill.total_payments!)} of ${bill.total_payments} paid` : ` · about ${formatMoney(monthlyMinor(bill), bill.currency)} a month`}
@@ -78,17 +78,17 @@ function Status({ bill }: { bill: BillRow }) {
 
       {status === 'active' ? (
         <section className="mb-7 rounded-xl border border-line bg-surface p-4">
-          <h2 className="mb-3 text-[14px] font-medium">Mark this payment as paid</h2>
+          <h2 className="mb-3 text-sm font-medium">Mark this payment as paid</h2>
           <Label>Paid from</Label>
           <div className="mb-5"><AccountChips accounts={accounts.filter(a => !a.is_archived)} value={accountId} onChange={setAccountId} /></div>
           <SwitchRow checked={addToActivity} onChange={setAddToActivity} title="Add to Activity"
             body={addToActivity ? 'Records it as an expense, so it counts in your spending and the account balance.' : 'Just ticks it off. Use this if your bank’s SMS already added it.'} />
           <DoneButton done="Paid" onPress={pay}>Mark paid · {formatMoney(bill.amount_minor, bill.currency)}</DoneButton>
           {receipt}
-          <button type="button" onClick={end} className="mt-1 h-10 w-full text-[13px] font-medium text-muted hover:text-ink">{fixed ? 'Stop this plan' : 'I cancelled this'}</button>
+          <button type="button" onClick={end} className="mt-1 h-10 w-full text-sm font-medium text-muted hover:text-ink">{fixed ? 'Stop this plan' : 'I cancelled this'}</button>
         </section>
       ) : status === 'ended' ? (
-        <button type="button" onClick={() => setBillEnded(bill.id, false)} className="mb-7 h-11 w-full rounded-xl border border-transparent bg-surface text-[14px] font-medium text-ink">Start tracking again</button>
+        <button type="button" onClick={() => setBillEnded(bill.id, false)} className="mb-7 h-11 w-full rounded-xl border border-transparent bg-surface text-sm font-medium text-ink">Start tracking again</button>
       ) : receipt ? <div className="mb-7">{receipt}</div> : null}
     </>
   );
@@ -156,12 +156,12 @@ export function BillForm({ existing }: { existing?: BillRow }) {
       {existing ? <Status bill={existing} /> : null}
 
       <form onSubmit={save} noValidate>
-        {existing ? <h2 className="mb-4 text-[14px] font-medium">Details</h2> : null}
+        {existing ? <h2 className="mb-4 text-sm font-medium">Details</h2> : null}
         <Label htmlFor="bill-name">Name</Label>
         <input id="bill-name" value={name} onChange={e => setName(e.target.value)} placeholder="Spotify, gym, a phone on instalments" autoFocus={!existing} className={inputClass} />
         {vendors.length ? (
           <div className="-mt-3 mb-5">
-            <p className="mb-2 px-0.5 text-[12px] text-subtle">{name.trim() ? 'Matching vendors' : 'Pick a vendor, or type your own'}</p>
+            <p className="mb-2 px-0.5 text-xs text-subtle">{name.trim() ? 'Matching vendors' : 'Pick a vendor, or type your own'}</p>
             <div className="flex flex-wrap gap-2">
               {vendors.map(vendor => (
                 <Chip key={vendor.name} selected={false} onClick={() => pickVendor(vendor)}>
@@ -173,14 +173,14 @@ export function BillForm({ existing }: { existing?: BillRow }) {
         ) : null}
 
         <Label htmlFor="bill-amount">Amount each time (LKR)</Label>
-        <input id="bill-amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" className={`${inputClass} font-mono text-[22px] font-medium tabular-nums`} />
+        <input id="bill-amount" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0.00" className={`${inputClass} text-xl font-medium tabular-nums`} />
 
         <Label>How long</Label>
         <div className="mb-2 flex gap-2">
           <Chip selected={!fixed} onClick={() => setFixed(false)}>Carries on</Chip>
           <Chip selected={fixed} onClick={() => setFixed(true)}>Fixed number of payments</Chip>
         </div>
-        <p className="mb-5 px-0.5 text-[12px] leading-relaxed text-muted">
+        <p className="mb-5 px-0.5 text-xs leading-relaxed text-muted">
           {fixed ? 'For buy now, pay later and other plans that finish. The amount above is what you pay each time.' : 'For subscriptions like Spotify, iCloud+ or a gym. It repeats until you end it.'}
         </p>
 
@@ -193,7 +193,7 @@ export function BillForm({ existing }: { existing?: BillRow }) {
 
         <Label htmlFor="bill-every">Repeats every</Label>
         <div className="mb-5 flex items-center gap-2">
-          <input id="bill-every" inputMode="numeric" value={everyN} onChange={e => setEveryN(e.target.value.replace(/\D/g, ''))} aria-label="Repeat every how many" className="w-16 rounded-xl border border-transparent bg-surface px-3 py-2 text-center text-[14px] text-ink outline-none focus:border-ink/30" />
+          <input id="bill-every" inputMode="numeric" value={everyN} onChange={e => setEveryN(e.target.value.replace(/\D/g, ''))} aria-label="Repeat every how many" className="w-16 rounded-xl border border-transparent bg-surface px-3 py-2 text-center text-sm text-ink outline-none focus:border-ink/30" />
           {BILL_UNITS.map(u => <Chip key={u} selected={unit === u} onClick={() => setUnit(u)}>{every === 1 ? u : `${u}s`}</Chip>)}
         </div>
 
@@ -201,7 +201,7 @@ export function BillForm({ existing }: { existing?: BillRow }) {
         <DateField id="bill-start" value={startDate} onChange={setStartDate} />
 
         {summary ? (
-          <p className="-mt-2 mb-5 rounded-lg bg-surface-alt px-3 py-2 text-[12px] leading-relaxed text-muted">
+          <p className="-mt-2 mb-5 rounded-lg bg-surface-alt px-3 py-2 text-xs leading-relaxed text-muted">
             {count} payments of {formatMoney(minor!, input.currency)}, {formatMoney(summary.total, input.currency)} in all. The last one is on {formatDay(summary.last, todayLocal())}.
           </p>
         ) : null}
@@ -217,9 +217,9 @@ export function BillForm({ existing }: { existing?: BillRow }) {
         <Label htmlFor="bill-note">Note (optional)</Label>
         <textarea id="bill-note" value={note} onChange={e => setNote(e.target.value)} placeholder="Anything to remember" rows={2} className={inputClass} />
 
-        {error ? <p role="alert" className="mb-4 text-[13px] text-expense">{error}</p> : null}
-        <button type="submit" className="h-11 w-full rounded-lg bg-ink text-[14px] font-medium text-background transition-transform active:scale-[.98]">{existing ? 'Save changes' : 'Save'}</button>
-        {existing ? <button type="button" onClick={remove} className="mt-2 h-11 w-full text-[14px] font-medium text-expense">Delete</button> : null}
+        {error ? <p role="alert" className="mb-4 text-sm text-expense">{error}</p> : null}
+        <button type="submit" className="h-11 w-full rounded-xl bg-ink text-sm font-medium text-background transition-transform active:scale-[.98]">{existing ? 'Save changes' : 'Save'}</button>
+        {existing ? <button type="button" onClick={remove} className="mt-2 h-11 w-full text-sm font-medium text-expense">Delete</button> : null}
       </form>
     </Screen>
   );
@@ -232,7 +232,7 @@ export function EditBill({ params }: { params: Promise<{ id: string }> }) {
   if (!existing) {
     return (
       <Screen>
-        <h1 className="mb-2 text-[17px] font-medium">Not found</h1>
+        <h1 className="mb-2 text-base font-medium">Not found</h1>
         <p className="mb-6 text-muted">It may have been deleted.</p>
         <TabLink href="/recurring" className="font-medium text-accent">Back to recurring</TabLink>
       </Screen>

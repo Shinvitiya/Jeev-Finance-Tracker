@@ -16,7 +16,7 @@ You run your own copy: your own database, your own sign-ins, your own address. *
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/screenshots/home.png" alt="Home: what you spent this month, a daily chart, money in and money out"></td>
+    <td width="33%"><img src="docs/screenshots/home.png" alt="Home: what is safe to spend today, spending against an even pace, and the next bills due"></td>
     <td width="33%"><img src="docs/screenshots/activity.png" alt="Activity: transactions by day, with one swiped right to show the delete button"></td>
     <td width="33%"><img src="docs/screenshots/wallet.png" alt="Wallet: bank cards and cash with their balances"></td>
   </tr>
@@ -59,14 +59,14 @@ You run your own copy: your own database, your own sign-ins, your own address. *
 **Transactions**
 
 - **Automatic tracking.** Bank SMS become transactions as they arrive. Ones Jeev is unsure about wait under **To review**.
-- **Activity.** Every transaction by day, with filters and a search that covers merchants, amounts, notes, categories, accounts and trips.
+- **Activity.** Every transaction by day, with filters by type and by date, month or year, and a search that covers merchants, amounts, notes, categories, accounts and trips.
 - **Swipe to delete.** Swipe a transaction to the right and tap the bin. **Undo** brings it back.
-- **Templates.** Save costs you often pay together, such as bus fare and lunch, and log them in one go. Hold the **+** button to pick one from a dial.
+- **Templates.** Save costs you often pay together, such as bus fare and lunch, and log them in one go. A new transaction lists them with the most used first, and you can search them. Hold the **+** button to pick one from a dial.
 
 **Where your money goes**
 
-- **Home.** What you spent this month and each day, with money in and money out.
-- **Insights.** Spending by category and merchant, a comparison with last month, a month-end forecast and the whole year. Tap a category or merchant for its history.
+- **Home.** What is safe to spend today: what your budgets have left, minus the bills still due, shared over the days left. A chart shows whether you are ahead of an even pace, then come your next bills, your cards and your latest transactions. Without a budget it shows what you have spent this month.
+- **Insights.** Spending by category and merchant, a comparison with last month, a month-end forecast, money in and out, and any day, month or year you pick. Tap a category or merchant for its history.
 - **Trips and events.** Give transactions a name like "Kandy trip" to see the total, the cost per day and the split by category. You can add everything from a range of days at once.
 - **Budgets.** Weekly, monthly or yearly limits for one or more categories, with a marker for where even spending would be today.
 
@@ -74,7 +74,7 @@ You run your own copy: your own database, your own sign-ins, your own address. *
 
 - **Wallet.** Bank accounts, cards and cash as a stack of cards. Credit cards show what you owe and what is left of the limit.
 - **Recurring.** Subscriptions and instalment plans, with what is due next and what is still to be paid this month.
-- **To receive and To pay back.** Money you lent or borrowed, including part payments.
+- **To receive and To pay back.** Money you lent or borrowed, including part payments. When you're paid, log it to the account it went into, as income or as your own money coming back.
 
 **Your data**
 

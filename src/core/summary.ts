@@ -1,5 +1,6 @@
 import { budgetPeriod, monthBounds } from './dates';
-import type { BudgetProgress, BudgetRow, CategoryRow, MonthSummary, TransactionRow, YearFlowPoint } from './types';
+import { inRange, type DateRange } from './period';
+import type { BudgetProgress, BudgetRow, CategoryRow, PeriodSummary, TransactionRow, YearFlowPoint } from './types';
 
 /** The category shown as "Misc". Spending with no category at all is counted under it, so the two aren't listed apart. */
 export const MISC_CATEGORY_ID = 'system.uncategorized';
@@ -17,11 +18,15 @@ export function localDate(iso: string): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Ports the old SQLite month summary to plain data so any storage backend can feed it. */
-export function monthSummary(transactions: TransactionRow[], categories: CategoryRow[], anchor: Date, currency = 'LKR'): MonthSummary {
-  const { start, end } = monthBounds(anchor);
-  const inMonth = transactions.filter(t => t.currency === currency && t.occurred_at >= start && t.occurred_at < end);
-  const confirmed = inMonth.filter(t => t.review_status === 'confirmed');
+export function monthSummary(transactions: TransactionRow[], categories: CategoryRow[], anchor: Date, currency = 'LKR'): PeriodSummary {
+  return periodSummary(transactions, categories, monthBounds(anchor), currency);
+}
+
+/** Money in and out over any stretch of time, in total, by category and by day. */
+export function periodSummary(transactions: TransactionRow[], categories: CategoryRow[], range: DateRange, currency = 'LKR'): PeriodSummary {
+  const { start, end } = range;
+  const inPeriod = transactions.filter(t => t.currency === currency && inRange(t.occurred_at, range));
+  const confirmed = inPeriod.filter(t => t.review_status === 'confirmed');
   const sum = (direction: TransactionRow['direction']) => confirmed.filter(t => t.direction === direction).reduce((total, t) => total + t.amount_minor, 0);
   const incomeMinor = sum('income');
   const expenseMinor = sum('expense');
@@ -54,7 +59,7 @@ export function monthSummary(transactions: TransactionRow[], categories: Categor
   return {
     start, end, currency, incomeMinor, expenseMinor, refundMinor,
     netSpendMinor: Math.max(0, expenseMinor - refundMinor),
-    transactionCount: inMonth.length,
+    transactionCount: inPeriod.length,
     // Review is a to-do list, so it counts every item waiting, whatever its month or currency.
     reviewCount: transactions.filter(t => t.review_status === 'needs_review').length,
     byCategory,
@@ -120,19 +125,9 @@ export function accountChanges(transactions: TransactionRow[]): Record<string, n
   return changes;
 }
 
-/**
- * Net confirmed spend in the first `days` days of the month containing `anchor` (local calendar).
- * Used to compare a month in progress with the same stretch of an earlier month; `days` is clamped
- * to the month's length, so day 31 against a 30-day month compares the whole month.
- */
-export function spendInFirstDays(transactions: TransactionRow[], anchor: Date, days: number, currency = 'LKR'): number {
-  const y = anchor.getFullYear();
-  const m = anchor.getMonth();
-  const length = new Date(y, m + 1, 0).getDate();
-  const start = new Date(y, m, 1).toISOString();
-  const end = new Date(y, m, Math.min(Math.max(days, 0), length) + 1).toISOString();
-  const total = transactions
-    .filter(t => t.review_status === 'confirmed' && t.currency === currency && t.occurred_at >= start && t.occurred_at < end)
-    .reduce((sum, t) => sum + spendMinor(t), 0);
-  return Math.max(0, total);
+/** Net confirmed spend over a stretch of time, never below zero. */
+export function spendInRange(transactions: TransactionRow[], range: DateRange, currency = 'LKR'): number {
+  return Math.max(0, transactions
+    .filter(t => t.review_status === 'confirmed' && t.currency === currency && inRange(t.occurred_at, range))
+    .reduce((sum, t) => sum + spendMinor(t), 0));
 }

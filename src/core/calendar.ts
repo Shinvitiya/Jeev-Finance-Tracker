@@ -32,5 +32,5 @@ export function monthWeeks(date: string): CalendarDay[][] {
 
 /** "December 2026". */
 export function monthTitle(date: string): string {
-  return new Intl.DateTimeFormat('en-LK', { month: 'long', year: 'numeric' }).format(parseLocalDate(date));
+  return new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' }).format(parseLocalDate(date));
 }

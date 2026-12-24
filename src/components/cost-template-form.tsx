@@ -19,7 +19,7 @@ import { TabLink } from './tab-history';
 import { Screen } from './ui';
 
 interface Line { key: number; merchant: string; amount: string; categoryId: string | null; note: string }
-const fieldClass = 'w-full min-w-0 rounded-lg bg-surface-alt px-2.5 py-2 text-[14px] text-ink outline-none placeholder:text-subtle focus:ring-1 focus:ring-ink/30';
+const fieldClass = 'w-full min-w-0 rounded-lg bg-surface-alt px-2.5 py-2 text-sm text-ink outline-none placeholder:text-subtle focus:ring-1 focus:ring-ink/30';
 
 /** Makes a template or edits one. `onSaved` runs after saving; closing or deleting always leaves the sheet. */
 export function CostTemplateForm({ existing, onSaved }: { existing?: CostTemplateRow; onSaved?: () => void }) {
@@ -78,7 +78,7 @@ export function CostTemplateForm({ existing, onSaved }: { existing?: CostTemplat
         <Label htmlFor="template-name">Name</Label>
         <input id="template-name" value={name} onChange={e => setName(e.target.value)} placeholder="Trip to gym" autoFocus={!existing} className={inputClass} />
 
-        <p className="mb-1.5 px-0.5 text-[12px] text-muted">Expenses</p>
+        <p className="mb-1.5 px-0.5 text-xs text-muted">Expenses</p>
         <ul className="space-y-2">
           {lines.map((line, index) => {
             const category = categories.find(c => c.id === line.categoryId);
@@ -86,18 +86,18 @@ export function CostTemplateForm({ existing, onSaved }: { existing?: CostTemplat
             <li key={line.key} className="rounded-xl bg-surface p-2.5">
               <div className="flex items-center gap-2">
                 <input value={line.merchant} onChange={e => change(line.key, { merchant: e.target.value })} onBlur={() => fillCategory(line)} aria-label={`Expense ${index + 1} name`} placeholder={lines.length === 1 && name.trim() ? name.trim() : 'Bus'} className={`${fieldClass} flex-1`} />
-                <input inputMode="decimal" value={line.amount} onChange={e => change(line.key, { amount: e.target.value })} aria-label={`Expense ${index + 1} amount`} placeholder="0.00" className={`${fieldClass} max-w-28 text-right font-mono tabular-nums`} />
+                <input inputMode="decimal" value={line.amount} onChange={e => change(line.key, { amount: e.target.value })} aria-label={`Expense ${index + 1} amount`} placeholder="0.00" className={`${fieldClass} max-w-28 text-right tabular-nums`} />
                 {lines.length > 1 ? (
-                  <button type="button" onClick={() => setLines(current => current.filter(l => l.key !== line.key))} aria-label={`Remove expense ${index + 1}`} className="flex size-8 shrink-0 items-center justify-center rounded-full text-subtle hover:text-ink"><X size={16} /></button>
+                  <button type="button" onClick={() => setLines(current => current.filter(l => l.key !== line.key))} aria-label={`Remove expense ${index + 1}`} className="flex size-8 shrink-0 items-center justify-center rounded-full text-subtle hover:text-ink"><X size={18} /></button>
                 ) : null}
               </div>
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setPicking(picking === line.key ? null : line.key)} aria-expanded={picking === line.key} aria-label={`Expense ${index + 1} category, ${category?.name ?? 'none'}`} className="flex min-w-0 items-center gap-2 rounded-lg bg-surface-alt px-2 text-left text-[13px]">
+                <button type="button" onClick={() => setPicking(picking === line.key ? null : line.key)} aria-expanded={picking === line.key} aria-label={`Expense ${index + 1} category, ${category?.name ?? 'none'}`} className="flex min-w-0 items-center gap-2 rounded-lg bg-surface-alt px-2 text-left text-sm">
                   {category ? <CategoryIcon category={category} size={22} /> : null}
                   <span className={`min-w-0 flex-1 truncate ${category ? 'text-ink' : 'text-subtle'}`}>{category?.name ?? 'Category'}</span>
                   <ChevronDown aria-hidden size={14} className={`shrink-0 text-subtle transition-transform ${picking === line.key ? 'rotate-180' : ''}`} />
                 </button>
-                <input value={line.note} onChange={e => change(line.key, { note: e.target.value })} aria-label={`Expense ${index + 1} note`} placeholder="Note (optional)" className={`${fieldClass} text-[13px]`} />
+                <input value={line.note} onChange={e => change(line.key, { note: e.target.value })} aria-label={`Expense ${index + 1} note`} placeholder="Note (optional)" className={`${fieldClass} text-sm`} />
               </div>
               <Collapse open={picking === line.key}>
                 <div className="pt-3">
@@ -110,16 +110,16 @@ export function CostTemplateForm({ existing, onSaved }: { existing?: CostTemplat
           })}
         </ul>
         <div className="mb-5 mt-2 flex items-center justify-between px-0.5">
-          <button type="button" onClick={addLine} className="flex h-9 items-center gap-1.5 text-[13px] font-medium text-ink"><Plus size={15} />Add another expense</button>
-          <span className="font-mono text-[13px] tabular-nums text-muted">{formatMoney(itemsTotal(input.items), input.currency)}</span>
+          <button type="button" onClick={addLine} className="flex h-9 items-center gap-1.5 text-sm font-medium text-ink"><Plus size={15} />Add another expense</button>
+          <span className="text-sm tabular-nums text-muted">{formatMoney(itemsTotal(input.items), input.currency)}</span>
         </div>
 
         <Label>Usually paid from</Label>
         <div className="mb-5"><AccountChips accounts={accounts.filter(a => !a.is_archived)} value={accountId} onChange={setAccountId} /></div>
 
-        {error ? <p role="alert" className="mb-4 text-[13px] text-expense">{error}</p> : null}
-        <button type="submit" className="h-11 w-full rounded-lg bg-ink text-[14px] font-medium text-background transition-transform active:scale-[.98]">{existing ? 'Save changes' : 'Save template'}</button>
-        {existing ? <button type="button" onClick={remove} className="mt-2 h-11 w-full text-[14px] font-medium text-expense">Delete template</button> : null}
+        {error ? <p role="alert" className="mb-4 text-sm text-expense">{error}</p> : null}
+        <button type="submit" className="h-11 w-full rounded-xl bg-ink text-sm font-medium text-background transition-transform active:scale-[.98]">{existing ? 'Save changes' : 'Save template'}</button>
+        {existing ? <button type="button" onClick={remove} className="mt-2 h-11 w-full text-sm font-medium text-expense">Delete template</button> : null}
       </form>
     </Screen>
   );
@@ -131,7 +131,7 @@ function OpenTemplate({ template, onEdit }: { template: CostTemplateRow; onEdit:
   return (
     <Screen>
       <SheetHeader title={template.name} onClose={() => router.back()} action={
-        <button type="button" onClick={onEdit} aria-label="Edit template" className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-alt px-3 text-[13px] font-medium text-ink hover:bg-line"><Pencil size={13} />Edit</button>
+        <button type="button" onClick={onEdit} aria-label="Edit template" className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-alt px-3 text-sm font-medium text-ink hover:bg-line"><Pencil size={13} />Edit</button>
       } />
       <CostTemplateLog template={template} onLogged={() => router.back()} />
     </Screen>
@@ -152,7 +152,7 @@ export function CostTemplateSheet({ params }: { params: Promise<{ id: string }> 
   if (!template) {
     return (
       <Screen>
-        <h1 className="mb-2 text-[17px] font-medium">Template not found</h1>
+        <h1 className="mb-2 text-base font-medium">Template not found</h1>
         <p className="mb-6 text-muted">It may have been deleted.</p>
         <TabLink href="/settings" className="font-medium text-accent">Back to settings</TabLink>
       </Screen>

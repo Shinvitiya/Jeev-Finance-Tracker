@@ -10,6 +10,7 @@ import { accountToInput, buildNewAccount, canLinkCard, hasCard, isBankAccount } 
 import type { AccountRow, AccountType } from '@/core/types';
 import { BankPicker, OTHER_BANK } from './bank-picker';
 import { useFinance } from './finance-provider';
+import { Chip, inputClass, Label } from './form-parts';
 import { CardNetworkBadge } from './logos';
 import { useSwipeToClose } from './swipe-to-close';
 import { useConfirm } from './confirm-dialog';
@@ -23,21 +24,6 @@ const TYPES: { value: AccountType; label: string; name: string }[] = [
   { value: 'cash', label: 'Cash', name: 'Cash' },
   { value: 'other', label: 'Other', name: 'Account' },
 ];
-
-function Label({ children, htmlFor }: { children: React.ReactNode; htmlFor?: string }) {
-  return <label htmlFor={htmlFor} className="mb-1.5 block px-0.5 text-[12px] font-medium text-subtle">{children}</label>;
-}
-
-function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button type="button" onClick={onClick} aria-pressed={selected}
-      className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] transition-colors ${selected ? 'border-transparent bg-ink text-background' : 'border-line bg-surface text-muted hover:text-ink'}`}>
-      {children}
-    </button>
-  );
-}
-
-const inputClass = 'mb-5 w-full rounded-xl border border-transparent bg-surface px-3 py-2.5 text-[14px] text-ink outline-none placeholder:text-subtle focus:border-ink/30';
 
 export function AccountForm({ existing }: { existing?: AccountRow }) {
   const router = useRouter();
@@ -92,8 +78,8 @@ export function AccountForm({ existing }: { existing?: AccountRow }) {
       {/* Grab handle, as on iOS sheets: says the sheet can be swiped down. */}
       <div aria-hidden className="mx-auto -mt-1 mb-2 h-[5px] w-9 rounded-full bg-subtle/50" />
       <header className="mb-5 flex h-11 items-center justify-between">
-        <h1 className="text-[17px] font-medium">{existing ? 'Edit account' : 'New account'}</h1>
-        <button type="button" onClick={() => router.back()} aria-label="Close" className="flex size-8 items-center justify-center rounded-full bg-surface-alt hover:bg-line"><X size={16} /></button>
+        <h1 className="text-base font-medium">{existing ? 'Edit account' : 'New account'}</h1>
+        <button type="button" onClick={() => router.back()} aria-label="Close" className="flex size-9 items-center justify-center rounded-full bg-surface-alt hover:bg-line"><X size={18} /></button>
       </header>
       <form onSubmit={save} noValidate>
         <Label>Type</Label>
@@ -116,13 +102,13 @@ export function AccountForm({ existing }: { existing?: AccountRow }) {
             ) : null}
 
             <Label htmlFor="account-last-four">{cardNumber ? 'Card number, last 4 digits (optional)' : 'Account number, last 4 digits (optional)'}</Label>
-            <input id="account-last-four" inputMode="numeric" maxLength={4} value={lastFour} onChange={e => setLastFour(e.target.value.replace(/\D/g, ''))} placeholder="1234" className={`${inputClass} font-mono tracking-[.2em]`} />
+            <input id="account-last-four" inputMode="numeric" maxLength={4} value={lastFour} onChange={e => setLastFour(e.target.value.replace(/\D/g, ''))} placeholder="1234" className={`${inputClass} tracking-[.2em]`} />
 
             {canLinkCard(type) ? (
               <>
                 <Label htmlFor="account-card-last-four">Debit card number, last 4 digits (optional)</Label>
-                <input id="account-card-last-four" inputMode="numeric" maxLength={4} value={cardLastFour} onChange={e => setCardLastFour(e.target.value.replace(/\D/g, ''))} placeholder="1234" className={`${inputClass} font-mono tracking-[.2em]`} />
-                <p className="-mt-3 mb-5 text-[12px] leading-relaxed text-muted">Card alerts name the card, not the account. Add both so each alert lands on this account.</p>
+                <input id="account-card-last-four" inputMode="numeric" maxLength={4} value={cardLastFour} onChange={e => setCardLastFour(e.target.value.replace(/\D/g, ''))} placeholder="1234" className={`${inputClass} tracking-[.2em]`} />
+                <p className="-mt-3 mb-5 text-xs leading-relaxed text-muted">Card alerts name the card, not the account. Add both so each alert lands on this account.</p>
               </>
             ) : null}
           </>
@@ -146,30 +132,30 @@ export function AccountForm({ existing }: { existing?: AccountRow }) {
         {credit ? (
           <>
             <Label htmlFor="account-limit">Credit limit (LKR)</Label>
-            <input id="account-limit" inputMode="decimal" value={creditLimit} onChange={e => setCreditLimit(e.target.value)} placeholder="0.00" className={`${inputClass} font-mono tabular-nums`} />
+            <input id="account-limit" inputMode="decimal" value={creditLimit} onChange={e => setCreditLimit(e.target.value)} placeholder="0.00" className={`${inputClass} tabular-nums`} />
           </>
         ) : null}
 
         <Label htmlFor="account-balance">{existing ? (credit ? 'Starting amount owed (LKR)' : 'Starting balance (LKR)') : credit ? 'Amount owed now (LKR)' : 'Balance now (LKR)'}</Label>
-        <input id="account-balance" inputMode="decimal" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0.00" className={`${inputClass} mb-1.5 font-mono tabular-nums`} />
-        <p className="mb-5 px-0.5 text-[12px] leading-relaxed text-muted">
+        <input id="account-balance" inputMode="decimal" value={balance} onChange={e => setBalance(e.target.value)} placeholder="0.00" className={`${inputClass} mb-1.5 tabular-nums`} />
+        <p className="mb-5 px-0.5 text-xs leading-relaxed text-muted">
           {existing ? 'The amount before the transactions you’ve added. Changing it moves today’s figure by the same amount.' : credit ? 'Purchases you add from now on are counted on top of this.' : 'Transactions you add from now on adjust this balance.'}
         </p>
 
         <button type="button" role="switch" aria-checked={makeDefault} onClick={() => setMakeDefault(on => !on)}
-          className="mb-6 flex w-full items-center justify-between gap-3 rounded-xl border border-transparent bg-surface px-3 py-2.5 text-left text-[14px]">
+          className="mb-6 flex w-full items-center justify-between gap-3 rounded-xl border border-transparent bg-surface px-3 py-2.5 text-left text-sm">
           <span>
             <span className="block text-ink">Default account</span>
-            <span className="block text-[12px] text-muted">Picked first for new transactions</span>
+            <span className="block text-xs text-muted">Picked first for new transactions</span>
           </span>
           <span aria-hidden className={`relative h-[26px] w-[44px] shrink-0 rounded-full transition-colors ${makeDefault ? 'bg-income' : 'bg-surface-alt'}`}>
             <span className={`absolute top-[3px] size-5 rounded-full bg-white shadow transition-transform ${makeDefault ? 'translate-x-[21px]' : 'translate-x-[3px]'}`} />
           </span>
         </button>
 
-        {error ? <p role="alert" className="mb-4 text-[13px] text-expense">{error}</p> : null}
-        <button type="submit" className="h-11 w-full rounded-lg bg-ink text-[14px] font-medium text-background transition-transform active:scale-[.98]">{existing ? 'Save changes' : 'Add account'}</button>
-        {existing ? <button type="button" onClick={remove} className="mt-2 h-11 w-full text-[14px] font-medium text-expense">Delete account</button> : null}
+        {error ? <p role="alert" className="mb-4 text-sm text-expense">{error}</p> : null}
+        <button type="submit" className="h-11 w-full rounded-xl bg-ink text-sm font-medium text-background transition-transform active:scale-[.98]">{existing ? 'Save changes' : 'Add account'}</button>
+        {existing ? <button type="button" onClick={remove} className="mt-2 h-11 w-full text-sm font-medium text-expense">Delete account</button> : null}
       </form>
     </Screen>
   );
@@ -182,7 +168,7 @@ export function EditAccount({ params }: { params: Promise<{ id: string }> }) {
   if (!existing) {
     return (
       <Screen>
-        <h1 className="mb-2 text-[17px] font-medium">Account not found</h1>
+        <h1 className="mb-2 text-base font-medium">Account not found</h1>
         <p className="mb-6 text-muted">It may have been deleted.</p>
         <Link href="/accounts" className="font-medium text-accent">Back to the Wallet</Link>
       </Screen>

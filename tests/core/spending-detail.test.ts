@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { monthBounds } from '../../src/core/dates';
 import { monthForecast, scopeByMonth, scopeTransactions, topMerchants } from '../../src/core/spending-detail';
 import { MISC_CATEGORY_ID, monthSummary } from '../../src/core/summary';
 import { matchesQuery } from '../../src/core/transaction-pages';
@@ -27,9 +28,9 @@ describe('spending in one category or merchant', () => {
   ];
 
   it('lists only what the month summary counts, newest first', () => {
-    assert.deepEqual(scopeTransactions(rows, { categoryId: 'groceries' }, december).map(t => t.id), ['new', 'refund', 'old']);
-    assert.deepEqual(scopeTransactions(rows, { categoryId: null }, december).map(t => t.id), ['none']);
-    assert.deepEqual(scopeTransactions(rows, { merchant: 'keells' }, december).map(t => t.id), ['new', 'refund', 'old']);
+    assert.deepEqual(scopeTransactions(rows, { categoryId: 'groceries' }, monthBounds(december)).map(t => t.id), ['new', 'refund', 'old']);
+    assert.deepEqual(scopeTransactions(rows, { categoryId: null }, monthBounds(december)).map(t => t.id), ['none']);
+    assert.deepEqual(scopeTransactions(rows, { merchant: 'keells' }, monthBounds(december)).map(t => t.id), ['new', 'refund', 'old']);
   });
 
   it('adds up each month with refunds taken off, across a new year', () => {
@@ -44,7 +45,7 @@ describe('topMerchants', () => {
     const top = topMerchants([
       tx({ merchant: 'Uber', amount_minor: 500 }), tx({ merchant: 'UBER', amount_minor: 700 }), tx({ merchant: 'Keells', amount_minor: 900 }),
       tx({ merchant: 'Daraz', amount_minor: 2000 }), tx({ merchant: 'Daraz', amount_minor: 2000, direction: 'refund' }),
-    ], december);
+    ], monthBounds(december));
     assert.deepEqual(top.map(m => [m.merchant, m.amountMinor, m.count]), [['Uber', 1200, 2], ['Keells', 900, 1]]);
   });
 });
@@ -64,7 +65,7 @@ describe('Misc', () => {
     const summary = monthSummary(rows, DEFAULT_CATEGORIES, december);
     assert.deepEqual(summary.byCategory.map(c => [c.categoryId, c.categoryName, c.amountMinor]), [[MISC_CATEGORY_ID, 'Misc', 750]]);
     assert.equal(scopeByMonth(rows, { categoryId: MISC_CATEGORY_ID }, december, 1)[0].amountMinor, 750);
-    assert.equal(scopeTransactions(rows, { categoryId: MISC_CATEGORY_ID }, december).length, 2);
+    assert.equal(scopeTransactions(rows, { categoryId: MISC_CATEGORY_ID }, monthBounds(december)).length, 2);
   });
 });
 

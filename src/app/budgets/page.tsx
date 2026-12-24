@@ -37,16 +37,16 @@ export default function Budgets() {
   return (
     <Screen>
       <Header title="Budgets" right={
-        <Link href="/budgets/new" aria-label="Add budget" className="flex size-8 items-center justify-center rounded-full bg-surface-alt text-ink hover:bg-line"><Plus size={16} /></Link>
+        <Link href="/budgets/new" aria-label="Add budget" className="flex size-9 items-center justify-center rounded-full bg-surface-alt text-ink hover:bg-line"><Plus size={18} /></Link>
       } />
       {progress.length ? <section className="mb-2">
-        <p className="text-[13px] text-muted">Spent of all budgets</p>
+        <p className="text-sm text-muted">Spent of all budgets</p>
         <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1.5">
-          <Money minor={totalSpent} className="text-[32px] font-normal leading-none" />
-          <span className="whitespace-nowrap text-[13px] text-muted">of <Money minor={totalLimit} /></span>
+          <Money minor={totalSpent} className="text-figure font-normal leading-none" />
+          <span className="whitespace-nowrap text-sm text-muted">of <Money minor={totalLimit} /></span>
         </p>
         <PaceBar fraction={totalSpent / Math.max(totalLimit, 1)} dayFraction={expected} tone="bg-accent" />
-        <p className="mt-2 text-[12px] text-subtle">The tick is where even spending would be today</p>
+        <p className="mt-2 text-xs text-subtle">The tick is where even spending would be today</p>
       </section> : null}
 
       <ComingUp />
@@ -63,16 +63,16 @@ export default function Budgets() {
                   <div className="flex -space-x-1">
                     {p.categoryIds.slice(0, 3).map(id => <span key={id} className="rounded-lg ring-2 ring-surface"><CategoryIcon category={categories.find(c => c.id === id)} size={28} /></span>)}
                   </div>
-                  <h2 className="min-w-0 flex-1 truncate text-[14px] font-medium">{p.budget.name}</h2>
+                  <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{p.budget.name}</h2>
                   <span className="text-right">
-                    <Money minor={Math.abs(p.remainingMinor)} className={`block text-[13px] ${over ? 'text-expense' : 'text-ink'}`} />
-                    <span className="block text-[11px] text-subtle">{over ? 'over' : 'left'}</span>
+                    <Money minor={Math.abs(p.remainingMinor)} className={`block text-sm ${over ? 'text-expense' : 'text-ink'}`} />
+                    <span className="block text-xs text-subtle">{over ? 'over' : 'left'}</span>
                   </span>
                 </div>
-                <PaceBar fraction={p.fraction} dayFraction={p.pace.fraction} tone={over ? 'bg-expense' : ahead ? 'bg-warning' : 'bg-[#4a4a52]'} />
-                <p className="mt-2 text-[12px] text-muted">
+                <PaceBar fraction={p.fraction} dayFraction={p.pace.fraction} tone={over ? 'bg-expense' : ahead ? 'bg-warning' : 'bg-muted'} />
+                <p className="mt-2 text-xs text-muted">
                   <Money minor={p.spentMinor} /> of <Money minor={p.budget.limit_minor} />{ahead ? ' · ahead of pace' : ''}
-                  <span className="block text-[12px] text-subtle">{EVERY[p.budget.recurrence]} · day {p.pace.day} of {p.pace.days}</span>
+                  <span className="block text-xs text-subtle">{EVERY[p.budget.recurrence]} · day {p.pace.day} of {p.pace.days}</span>
                 </p>
               </Link>
             );
@@ -80,9 +80,9 @@ export default function Budgets() {
         </Card>
       ) : (
         <Card className="py-8 text-center">
-          <p className="text-[14px] font-medium">No budgets yet</p>
-          <p className="mx-auto mt-1 max-w-[17rem] text-[13px] text-muted">Set a limit for groceries, eating out or all your spending, and Jeev tracks it as you go.</p>
-          <Link href="/budgets/new" className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-lg bg-ink px-4 text-[14px] font-medium text-background"><Plus size={16} />Add a budget</Link>
+          <p className="text-sm font-medium">No budgets yet</p>
+          <p className="mx-auto mt-1 max-w-[17rem] text-sm text-muted">Set a limit for groceries, eating out or all your spending, and Jeev tracks it as you go.</p>
+          <Link href="/budgets/new" className="mt-4 inline-flex h-10 items-center gap-1.5 rounded-xl bg-ink px-4 text-sm font-medium text-background"><Plus size={16} />Add a budget</Link>
         </Card>
       )}
     </Screen>

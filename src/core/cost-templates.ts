@@ -1,4 +1,5 @@
 import { newTransactionRow } from './new-transaction';
+import { localDate } from './summary';
 import type { CostTemplateItem, CostTemplateRow, TransactionRow } from './types';
 
 /** The expenses stored in a template. Anything malformed is dropped rather than breaking the screen. */
@@ -59,4 +60,35 @@ export function templateTransactions(
     id: makeId(i), direction: 'expense', amountMinor: item.amount_minor, currency: input.currency, merchant: item.merchant,
     accountId: input.accountId, categoryId: item.category_id, notes: item.note, bankName: input.bankName, at: new Date(start + i).toISOString(),
   }));
+}
+
+const fold = (text: string) => text.trim().toLowerCase();
+
+/**
+ * Templates with the most used first, then the most recently used, then by name. A template isn't marked on what it logs, so a
+ * use is a day with an expense for everything in it. That also counts days logged by hand, which are just as good a sign.
+ */
+export function rankTemplates(templates: readonly CostTemplateRow[], transactions: readonly TransactionRow[]): CostTemplateRow[] {
+  const days = new Map<string, Set<string>>();
+  for (const t of transactions) {
+    if (t.direction !== 'expense') continue;
+    const day = localDate(t.occurred_at);
+    const merchants = days.get(day) ?? new Set();
+    merchants.add(fold(t.merchant));
+    days.set(day, merchants);
+  }
+  return templates.map(template => {
+    const needed = parseItems(template.items_json).map(item => fold(item.merchant));
+    const used = needed.length ? [...days].filter(([, merchants]) => needed.every(name => merchants.has(name))).map(([day]) => day).sort() : [];
+    return { template, uses: used.length, last: used.at(-1) ?? '' };
+  }).sort((a, b) => b.uses - a.uses || b.last.localeCompare(a.last) || a.template.name.localeCompare(b.template.name)).map(entry => entry.template);
+}
+
+/** The templates whose name, expenses or notes contain every word typed, in the order given. */
+export function searchTemplates(templates: readonly CostTemplateRow[], search: string): CostTemplateRow[] {
+  const words = fold(search).split(/\s+/).filter(Boolean);
+  return templates.filter(template => {
+    const text = fold([template.name, ...parseItems(template.items_json).flatMap(item => [item.merchant, item.note ?? ''])].join(' '));
+    return words.every(word => text.includes(word));
+  });
 }

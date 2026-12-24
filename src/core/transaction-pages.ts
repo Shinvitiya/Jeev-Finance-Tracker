@@ -1,4 +1,5 @@
 import { formatMoneyInput } from './money';
+import { inRange, type DateRange } from './period';
 import type { Direction, TransactionRow } from './types';
 
 /**
@@ -17,6 +18,8 @@ export interface TransactionQuery {
   filter: TransactionFilter;
   /** Case-insensitive text matched against merchant, notes, amount, and whatever else the caller looks up (see `SearchText`). */
   search: string;
+  /** Only transactions from this stretch of time; any time when left out. */
+  range?: DateRange | null;
   /** Opaque cursor from the previous page, or null for the first page. */
   cursor: string | null;
   limit: number;
@@ -57,7 +60,8 @@ function matchesAmount(t: TransactionRow, text: string): boolean {
   return /^\d+(\.\d*)?$/.test(digits) && formatMoneyInput(t.amount_minor).startsWith(digits);
 }
 
-export function matchesQuery(t: TransactionRow, query: Pick<TransactionQuery, 'filter' | 'search'>, extra?: SearchText): boolean {
+export function matchesQuery(t: TransactionRow, query: Pick<TransactionQuery, 'filter' | 'search' | 'range'>, extra?: SearchText): boolean {
+  if (query.range && !inRange(t.occurred_at, query.range)) return false;
   const passesFilter = query.filter === 'all'
     || (query.filter === 'review' ? t.review_status === 'needs_review' : t.direction === query.filter);
   const text = query.search.trim().toLowerCase();

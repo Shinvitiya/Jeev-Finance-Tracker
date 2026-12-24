@@ -57,7 +57,7 @@ export function TripAdd() {
         <Label htmlFor="trip-to">Last day</Label>
         <DateField id="trip-to" value={to} onChange={value => { setTo(value); if (value < from) setFrom(value); setError(null); }} />
 
-        <div className="mb-1.5 flex items-center justify-between px-0.5 text-[12px] text-muted">
+        <div className="mb-1.5 flex items-center justify-between px-0.5 text-xs text-muted">
           <span>Spending on these days</span>
           {candidates.length ? (
             <button type="button" className="-my-2 py-2 font-medium text-ink" onClick={() => setPicked(Object.fromEntries(candidates.map(c => [c.transaction.id, chosen.length === 0])))}>
@@ -72,8 +72,8 @@ export function TripAdd() {
           ) : <EmptyState title="Nothing to add" body="Try other days above" />}
         </Card>
 
-        {error ? <p role="alert" className="mb-4 text-[13px] text-expense">{error}</p> : null}
-        <button type="submit" className="h-11 w-full rounded-lg bg-ink text-[14px] font-medium text-background transition-transform active:scale-[.98]">
+        {error ? <p role="alert" className="mb-4 text-sm text-expense">{error}</p> : null}
+        <button type="submit" className="h-11 w-full rounded-xl bg-ink text-sm font-medium text-background transition-transform active:scale-[.98]">
           {chosen.length ? `Add ${chosen.length} · ${formatMoney(Math.max(0, total))}` : 'Add'}
         </button>
       </form>

@@ -8,6 +8,7 @@ import { Collapse } from '@/components/collapse';
 import { useFinance } from '@/components/finance-provider';
 import { MerchantLogo, resetLearnedDomains } from '@/components/logos';
 import { REFRESH_EVENT } from '@/components/pull-to-refresh';
+import { RowBones } from '@/components/skeleton';
 import { Card, EmptyState, Header, Screen } from '@/components/ui';
 import { useSync } from '@/sync/sync-provider';
 
@@ -42,22 +43,22 @@ function Editor({ merchant, onDone }: { merchant: Merchant; onDone: (changed: bo
     } catch { setError('Could not reach the server. Check your connection.'); setBusy(false); }
   }
 
-  const field = 'h-11 w-full rounded-xl border border-transparent bg-surface px-3 text-[14px] text-ink outline-none focus:border-ink/30';
+  const field = 'h-11 w-full rounded-xl border border-transparent bg-surface px-3 text-sm text-ink outline-none focus:border-ink/30';
   return (
     <div className="space-y-3 pb-3 pt-1">
-      <label className="block text-[12px] font-medium text-muted">Name
+      <label className="block text-xs font-medium text-muted">Name
         <input value={name} onChange={e => setName(e.target.value)} maxLength={40} className={`${field} mt-1`} />
       </label>
       <CategoryPicker label="Category" none="No category" categories={expense} selected={categoryId ? [categoryId] : []}
         onToggle={id => setCategoryId(id === categoryId ? '' : id)} onClear={() => setCategoryId('')} />
-      <label className="block text-[12px] font-medium text-muted">Website, for the logo
+      <label className="block text-xs font-medium text-muted">Website, for the logo
         <input value={domain} onChange={e => setDomain(e.target.value)} placeholder="keellssuper.com" autoCapitalize="off" autoCorrect="off" spellCheck={false} className={`${field} mt-1`} />
       </label>
-      <p className="text-[12px] text-muted">Applies to all {merchant.count} transactions here and to new ones from this merchant.</p>
-      {error ? <p role="alert" className="text-[12px] text-expense">{error}</p> : null}
+      <p className="text-xs text-muted">Applies to all {merchant.count} transactions here and to new ones from this merchant.</p>
+      {error ? <p role="alert" className="text-xs text-expense">{error}</p> : null}
       <div className="flex gap-2">
-        <button type="button" disabled={busy} onClick={() => onDone(false)} className="h-11 flex-1 rounded-lg bg-surface-alt text-[14px] font-medium text-ink disabled:opacity-50">Cancel</button>
-        <button type="button" disabled={busy || name.trim().length < 2} onClick={() => void save()} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-accent text-[14px] font-medium text-accent-ink disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => onDone(false)} className="h-11 flex-1 rounded-lg bg-surface-alt text-sm font-medium text-ink disabled:opacity-50">Cancel</button>
+        <button type="button" disabled={busy || name.trim().length < 2} onClick={() => void save()} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-medium text-accent-ink disabled:opacity-50">
           {busy ? <><Loader2 size={16} className="animate-spin" />Saving…</> : 'Save'}
         </button>
       </div>
@@ -93,18 +94,18 @@ export default function MerchantsPage() {
 
   return (
     <Screen>
-      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-[13px] text-muted"><ChevronLeft size={16} />Settings</Link>
+      <Link href="/settings" className="-ml-1 mb-1 flex w-fit items-center gap-0.5 text-sm text-muted"><ChevronLeft size={16} />Settings</Link>
       <Header title="Merchants" />
-      <p className="mb-3 px-1 text-[13px] leading-relaxed text-muted">Fix a merchant’s name, category or logo once and it applies to every transaction from it, now and later. Your changes are never overwritten by AI.</p>
+      <p className="mb-3 px-1 text-sm leading-relaxed text-muted">Fix a merchant’s name, category or logo once and it applies to every transaction from it, now and later. Your changes are never overwritten by AI.</p>
 
-      {signIn === 'signed-out' ? <Card><p className="text-[13px] text-muted">Sign in to see your merchants.</p></Card> : (
+      {signIn === 'signed-out' ? <Card><p className="text-sm text-muted">Sign in to see your merchants.</p></Card> : (
         <>
           <label className="mb-3 flex h-9 items-center gap-2 rounded-xl border border-transparent bg-surface px-3 text-muted focus-within:border-ink/30">
             <Search size={15} />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search merchants" className="w-full bg-transparent text-[14px] text-ink outline-none placeholder:text-subtle" />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search merchants" className="w-full bg-transparent text-sm text-ink outline-none placeholder:text-subtle" />
           </label>
-          {failed ? <p role="alert" className="py-4 text-center text-[13px] text-expense">Couldn’t load merchants. <button type="button" onClick={load} className="underline">Try again</button></p> : null}
-          {merchants === null && !failed ? <div className="flex justify-center py-8 text-muted"><Loader2 className="animate-spin" size={20} /></div> : null}
+          {failed ? <p role="alert" className="py-4 text-center text-sm text-expense">Couldn’t load merchants. <button type="button" onClick={load} className="underline">Try again</button></p> : null}
+          {merchants === null && !failed ? <div role="status" aria-label="Loading merchants"><Card className="px-3 py-1"><RowBones rows={8} onCard /></Card></div> : null}
           {merchants ? (
             <Card className="divide-y divide-line px-3 py-0">
               {shown.length ? shown.map(m => (
@@ -112,8 +113,8 @@ export default function MerchantsPage() {
                   <button type="button" onClick={() => setEditing(editing === m.name ? null : m.name)} className="flex w-full items-center gap-3 py-3 text-left">
                     <MerchantLogo merchant={m.name} category={categories.find(c => c.id === m.categoryId)} size={32} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px]">{m.name}</span>
-                      <span className="block truncate text-[12px] text-muted">{categoryName(m.categoryId)} · {m.count} {m.count === 1 ? 'transaction' : 'transactions'}{m.edited ? ' · edited by you' : ''}</span>
+                      <span className="block truncate text-sm">{m.name}</span>
+                      <span className="block truncate text-xs text-muted">{categoryName(m.categoryId)} · {m.count} {m.count === 1 ? 'transaction' : 'transactions'}{m.edited ? ' · edited by you' : ''}</span>
                     </span>
                     <ChevronDown size={16} className={`text-subtle transition-transform duration-300 ${editing === m.name ? 'rotate-180' : ''}`} />
                   </button>

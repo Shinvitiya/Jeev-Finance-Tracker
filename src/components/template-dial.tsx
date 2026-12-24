@@ -104,10 +104,10 @@ export function TemplateDial({ entries, target, picked, onPick }: { entries: Dia
                 style={{ transformOrigin: `calc(100% - ${ICON / 2}px) 50%` }}
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-[20px] font-medium leading-6 text-ink">{entry.name}</span>
-                  <span className="flex justify-end text-[13px] leading-5">
+                  <span className="block truncate text-xl font-medium leading-6 text-ink">{entry.name}</span>
+                  <span className="flex justify-end text-sm leading-5">
                     <span className={`min-w-0 truncate text-muted transition-opacity duration-200 ${on || !entry.amount ? '' : 'opacity-0'}`}>{entry.summary}</span>
-                    {entry.amount ? <span className="ml-2 shrink-0 font-mono tabular-nums text-ink">{entry.amount}</span> : null}
+                    {entry.amount ? <span className="ml-2 shrink-0 tabular-nums text-ink">{entry.amount}</span> : null}
                   </span>
                 </span>
                 <span className="relative flex shrink-0">

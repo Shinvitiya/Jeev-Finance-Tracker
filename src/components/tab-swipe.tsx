@@ -12,14 +12,14 @@ import { useGoToTab } from './tab-history';
 const LOCK_PX = 10;
 /** Touches starting here are left alone: the tab bar has its own drag, dialogs and form fields their own gestures. */
 const IGNORE = 'nav, [role="dialog"], input, textarea, select, [data-no-swipe]';
-/** How long the pages (and the tab bar's glass) take to finish sliding after the finger lifts, in ms. */
+/** How long the pages (and the tab bar's marker) take to finish sliding after the finger lifts, in ms. */
 export const TAB_SWIPE_SETTLE_MS = 280;
 const SETTLE_MS = TAB_SWIPE_SETTLE_MS;
 const SETTLE_EASING = 'cubic-bezier(.2,.8,.2,1)';
-/** Window event telling the tab bar where the page swipe is, so its glass moves with the pages. */
+/** Window event telling the tab bar where the page swipe is, so its marker moves with the pages. */
 export const TAB_SWIPE_EVENT = 'jeev:tab-swipe';
 export interface TabSwipeDetail {
-  /** Where the glass should be, in tabs: 2.5 is halfway between the third and fourth. */
+  /** Where the marker should be, in tabs: 2.5 is halfway between the third and fourth. */
   position: number;
   /** `move` follows the finger; `settle` glides to `position` over `SETTLE_MS`, `commit` when that tab opens. */
   phase: 'move' | 'settle';
