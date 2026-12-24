@@ -1,7 +1,7 @@
 'use client';
 
-import { ChevronDown, Plus, X } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { ChevronDown, Pencil, Plus, X } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { use, useState } from 'react';
 import { costTemplateProblem, itemsTotal, parseItems, type CostTemplateInput } from '@/core/cost-templates';
 import { formatMoney, formatMoneyInput, parseMoney } from '@/core/money';
@@ -130,18 +130,24 @@ function OpenTemplate({ template, onEdit }: { template: CostTemplateRow; onEdit:
   useSwipeToClose(() => router.back());
   return (
     <Screen>
-      <SheetHeader title={template.name} onClose={() => router.back()} />
+      <SheetHeader title={template.name} onClose={() => router.back()} action={
+        <button type="button" onClick={onEdit} aria-label="Edit template" className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-surface-alt px-3 text-[13px] font-medium text-ink hover:bg-line"><Pencil size={13} />Edit</button>
+      } />
       <CostTemplateLog template={template} onLogged={() => router.back()} />
-      <button type="button" onClick={onEdit} className="mt-2 h-11 w-full text-[14px] font-medium text-muted hover:text-ink">Edit template</button>
     </Screen>
   );
 }
 
-/** A template opened from the list: ready to log, with editing one tap away. */
+/** The link that opens a template ready to edit, rather than to log. */
+export const editTemplateHref = (id: string) => `/templates/${id}?edit=1`;
+
+/** A template opened from the list: ready to log, with editing one tap away. A link can also open it for editing (`?edit=1`). */
 export function CostTemplateSheet({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { costTemplates } = useFinance();
-  const [editing, setEditing] = useState(false);
+  // Opened just to edit it, saving goes back to where the link was.
+  const editOnly = useSearchParams().get('edit') === '1';
+  const [editing, setEditing] = useState(editOnly);
   const template = costTemplates.find(t => t.id === id);
   if (!template) {
     return (
@@ -153,6 +159,6 @@ export function CostTemplateSheet({ params }: { params: Promise<{ id: string }> 
     );
   }
   return editing
-    ? <CostTemplateForm existing={template} onSaved={() => setEditing(false)} />
+    ? <CostTemplateForm existing={template} onSaved={editOnly ? undefined : () => setEditing(false)} />
     : <OpenTemplate template={template} onEdit={() => setEditing(true)} />;
 }

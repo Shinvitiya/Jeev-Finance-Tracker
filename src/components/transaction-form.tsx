@@ -1,20 +1,23 @@
 'use client';
 
-import { Plus, X } from 'lucide-react';
+import { Pencil, Plus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { use, useState } from 'react';
 import { formatLocalDate, todayLocal } from '@/core/local-date';
 import { formatMoney, parseMoney } from '@/core/money';
 import { suggestTransactions, type PastTransaction } from '@/core/suggestions';
+import { tripOf } from '@/core/trips';
 import type { Direction, TransactionRow } from '@/core/types';
 import { CategoryPicker } from './category-picker';
+import { editTemplateHref } from './cost-template-form';
 import { CostTemplateLog } from './cost-template-log';
 import { DateField } from './date-picker';
 import { useFinance } from './finance-provider';
 import { MerchantLogo } from './logos';
 import { useSwipeToClose } from './swipe-to-close';
 import { TabLink } from './tab-history';
+import { TripPicker } from './trip-picker';
 import { useConfirm } from './confirm-dialog';
 import { Screen } from './ui';
 
@@ -56,6 +59,7 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
   const [cardId, setCardId] = useState<string | null>(existing?.transfer_account_id ?? null);
   const [categoryId, setCategoryId] = useState<string | null>(existing?.category_id ?? null);
   const [notes, setNotes] = useState(existing?.notes ?? '');
+  const [trip, setTrip] = useState<string | null>(existing ? tripOf(existing) : null);
   const originalDate = existing ? formatLocalDate(new Date(existing.occurred_at)) : todayLocal();
   const [date, setDate] = useState(originalDate);
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +70,8 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
   const [own, setOwn] = useState({ account: false, category: false, note: false });
 
   const direction: Direction = mode === 'card_payment' ? 'transfer' : mode;
+  // Only spending counts toward a trip.
+  const hasTrip = mode === 'expense' || mode === 'refund';
   const [nameLabel, namePlaceholder] = mode === 'card_payment' ? ['Payment description', 'Credit card payment'] : NAME_LABEL[direction];
   const creditCards = accounts.filter(a => a.type === 'credit');
   const payingAccounts = mode === 'card_payment' ? accounts.filter(a => a.type !== 'credit') : accounts;
@@ -97,7 +103,7 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
     saveTransaction({
       id: existing?.id, amountMinor: minor, direction, merchant: merchant.trim() || 'Credit card payment',
       accountId, transferAccountId: mode === 'card_payment' ? cardId : null, currency: foreign ? 'LKR' : undefined,
-      categoryId: mode === 'card_payment' ? null : categoryId, notes: notes.trim() || null, date: date === originalDate ? undefined : date,
+      categoryId: mode === 'card_payment' ? null : categoryId, notes: notes.trim() || null, date: date === originalDate ? undefined : date, trip: hasTrip ? trip : null,
     });
     router.back();
   }
@@ -129,7 +135,16 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
           </div>
         </div>
       )}
-      {template ? <CostTemplateLog key={template.id} template={template} onLogged={() => router.back()} /> : (
+      {template ? (
+        <>
+          <div className="mb-1.5 flex items-center justify-between gap-3 px-0.5">
+            <p className="min-w-0 truncate text-[12px] font-medium text-subtle">Expenses in {template.name}</p>
+            <Link href={editTemplateHref(template.id)} className="-my-2 flex shrink-0 items-center gap-1.5 py-2 text-[13px] font-medium text-ink"><Pencil size={13} />Edit template</Link>
+          </div>
+          {/* The key starts it again after the template has been edited. */}
+          <CostTemplateLog key={`${template.id}|${template.updated_at}`} template={template} onLogged={() => router.back()} />
+        </>
+      ) : (
       <form onSubmit={save} noValidate>
         <Label>Type</Label>
         <div className="mb-5 flex flex-wrap gap-2">{MODES.map(m => <Chip key={m.value} selected={mode === m.value} onClick={() => setMode(m.value)}>{m.label}</Chip>)}</div>
@@ -187,6 +202,8 @@ export function TransactionForm({ existing }: { existing?: TransactionRow }) {
               onToggle={id => chooseCategory(id === categoryId ? null : id)} onClear={() => chooseCategory(null)} />
           </div>
         )}
+
+        {hasTrip ? <TripPicker value={trip} onChange={setTrip} /> : null}
 
         {error ? <p role="alert" className="mb-4 text-[13px] text-expense">{error}</p> : null}
         <button type="submit" className="h-11 w-full rounded-lg bg-ink text-[14px] font-medium text-background transition-transform active:scale-[.98]">Save</button>

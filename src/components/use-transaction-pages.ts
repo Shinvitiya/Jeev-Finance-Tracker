@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TransactionFilter, TransactionPage, TransactionQuery } from '@/core/transaction-pages';
 import type { TransactionRow } from '@/core/types';
 import { useFinance } from './finance-provider';
@@ -26,11 +26,16 @@ const EMPTY: ListState = { query: '', source: null, items: [], nextCursor: null,
 export function useTransactionPages({ filter, search, pageSize = 25 }: { filter: TransactionFilter; search: string; pageSize?: number }) {
   const { loadTransactions } = useFinance();
   const [state, setState] = useState<ListState>(EMPTY);
+  // How much of the list is on screen. After a change to the data the same length is loaded again, or a list scrolled far down
+  // would shrink to its first page and jump.
+  const shown = useRef({ query: '', count: 0 });
+  useEffect(() => { shown.current = { query: state.query, count: state.items.length }; }, [state.query, state.items.length]);
   const query = `${filter}|${search.trim().toLowerCase()}`;
 
   useEffect(() => {
     let cancelled = false;
-    loadTransactions({ filter, search, cursor: null, limit: pageSize }).then(
+    const limit = shown.current.query === query ? Math.max(pageSize, shown.current.count) : pageSize;
+    loadTransactions({ filter, search, cursor: null, limit }).then(
       page => { if (!cancelled) setState({ query, source: loadTransactions, items: page.items, nextCursor: page.nextCursor, loadingMore: false, error: false }); },
       () => { if (!cancelled) setState({ ...EMPTY, query, source: loadTransactions, error: true }); },
     );

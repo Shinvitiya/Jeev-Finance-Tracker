@@ -6,6 +6,7 @@ import { useFinance } from '@/components/finance-provider';
 import { MerchantLogo } from '@/components/logos';
 import { SpendingChart, type SpendBar } from '@/components/spending-chart';
 import { spendingHref } from '@/components/spending-detail';
+import { TripsSection } from '@/components/trips';
 import { Card, EmptyState, Header, Money, MonthSwitcher, Screen, SectionTitle, StatPair } from '@/components/ui';
 import { formatMoney } from '@/core/money';
 import { monthForecast, topMerchants } from '@/core/spending-detail';
@@ -106,6 +107,8 @@ export default function Insights() {
           </Card>
         </>
       ) : null}
+
+      <TripsSection />
 
       <SectionTitle title={`Spending in ${year}`} />
       <Card>

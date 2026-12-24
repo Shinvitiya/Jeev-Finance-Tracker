@@ -11,6 +11,7 @@ import { withBudget, withoutBudget } from '@/core/new-budget';
 import { orderByIds } from '@/core/reorder';
 import { confirmTransaction } from '@/core/review';
 import { pageTransactions, type TransactionPage, type TransactionQuery } from '@/core/transaction-pages';
+import { knownTripName, renameTrip as renamed, setTrip as withTripSet, tripOf, withTrip } from '@/core/trips';
 import type { AccountRow, BudgetCategoryRow, BudgetRow, CategoryRow, CostTemplateItem, Direction, TransactionRow } from '@/core/types';
 import { DEFAULT_CATEGORIES } from '@/lib/categories';
 import { emptyFinanceData, type FinanceData } from '@/lib/finance-data';
@@ -29,6 +30,8 @@ export interface TransactionInput {
   currency?: string;
   /** The day it happened, `YYYY-MM-DD`. Without it a new transaction is now and an edited one keeps its day. */
   date?: string;
+  /** The trip or event it belongs to, or null for none. Without it an edited transaction keeps the one it has. */
+  trip?: string | null;
 }
 
 interface FinanceState extends FinanceData {
@@ -37,8 +40,14 @@ interface FinanceState extends FinanceData {
   setMonth: (month: Date) => void;
   saveTransaction: (input: TransactionInput) => void;
   deleteTransaction: (id: string) => void;
+  /** Puts back a transaction that was just deleted, as it was. */
+  restoreTransaction: (row: TransactionRow) => void;
   /** Marks a transaction waiting for review as confirmed, as it is. */
   confirmTransaction: (id: string) => void;
+  /** Puts transactions in a trip, moving them from any other, or takes them out of theirs with null. All of them in one save. */
+  setTrip: (ids: string[], name: string | null) => void;
+  /** Renames a trip. Given the name of another trip, the two become one. */
+  renameTrip: (from: string, to: string) => void;
   /** Adds an account. If it's the new default, no other account stays the default. */
   addAccount: (account: AccountRow) => void;
   /** Replaces the account with the same id. If it's now the default, no other account stays the default. */
@@ -139,6 +148,8 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       const accountBank = current.accounts.find(a => a.id === input.accountId)?.bank_name ?? null;
       const wasAt = existing?.occurred_at ?? stamp;
       const moved = input.date && input.date !== formatLocalDate(new Date(wasAt));
+      const oldTags = existing?.tags_json ?? '[]';
+      const tags = input.trip === undefined ? oldTags : withTrip(oldTags, input.trip && knownTripName(current.transactions, input.trip));
       const row: TransactionRow = {
         id: existing?.id ?? newId(),
         account_id: input.accountId, amount_minor: input.amountMinor, currency: input.currency ?? existing?.currency ?? 'LKR', direction: input.direction,
@@ -146,7 +157,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
         category_id: input.transferAccountId ? null : input.categoryId,
         occurred_at: moved ? atDate(input.date!, new Date(wasAt)).toISOString() : wasAt, created_at: existing?.created_at ?? stamp, updated_at: stamp,
         source: existing?.source ?? 'manual', fingerprint: existing?.fingerprint ?? null, external_reference: existing?.external_reference ?? null,
-        review_status: 'confirmed', notes: input.notes, tags_json: existing?.tags_json ?? '[]', linked_transfer_id: null,
+        review_status: 'confirmed', notes: input.notes, tags_json: tags, linked_transfer_id: null,
         transfer_account_id: input.direction === 'transfer' ? input.transferAccountId : null, recurring_id: null, bank_name: existing?.bank_name ?? accountBank,
       };
       const transactions = existing ? current.transactions.map(t => (t.id === row.id ? row : t)) : [row, ...current.transactions];
@@ -158,8 +169,21 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     setData(current => current && { ...current, transactions: current.transactions.filter(t => t.id !== id) });
   }, []);
 
+  const restoreTransaction = useCallback((row: TransactionRow) => {
+    // Stamped as a new change, so it wins over the deletion if that has already been synced.
+    setData(current => current && { ...current, transactions: [{ ...row, updated_at: new Date().toISOString() }, ...current.transactions.filter(t => t.id !== row.id)] });
+  }, []);
+
   const confirm = useCallback((id: string) => {
     setData(current => current && { ...current, transactions: confirmTransaction(current.transactions, id, new Date().toISOString()) });
+  }, []);
+
+  const setTrip = useCallback((ids: string[], name: string | null) => {
+    setData(current => current && { ...current, transactions: withTripSet(current.transactions, ids, name, new Date().toISOString()) });
+  }, []);
+
+  const renameTrip = useCallback((from: string, to: string) => {
+    setData(current => current && { ...current, transactions: renamed(current.transactions, from, to, new Date().toISOString()) });
   }, []);
 
   const addAccount = useCallback((account: AccountRow) => {
@@ -332,7 +356,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
       const names = new Map([...DEFAULT_CATEGORIES, ...(storedAccounts ?? [])].map(row => [row.id, row.name]));
       const banks = new Map((storedAccounts ?? []).map(a => [a.id, a.bank_name ?? '']));
       const name = (id: string | null) => (id ? `${names.get(id) ?? ''}\n${banks.get(id) ?? ''}` : '');
-      return pageTransactions(storedTransactions ?? [], query, t => [t.category_id, t.account_id, t.transfer_account_id].map(name).join('\n'));
+      return pageTransactions(storedTransactions ?? [], query, t => [...[t.category_id, t.account_id, t.transfer_account_id].map(name), tripOf(t) ?? ''].join('\n'));
     },
     [storedTransactions, storedAccounts],
   );
@@ -341,9 +365,9 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
     ...data,
     transactions: [...data.transactions].sort((a, b) => b.occurred_at.localeCompare(a.occurred_at)),
     costTemplates: [...data.costTemplates].sort((a, b) => a.name.localeCompare(b.name)),
-    categories: DEFAULT_CATEGORIES, month, setMonth, saveTransaction, deleteTransaction, confirmTransaction: confirm, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget,
+    categories: DEFAULT_CATEGORIES, month, setMonth, saveTransaction, deleteTransaction, restoreTransaction, confirmTransaction: confirm, setTrip, renameTrip, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget,
     saveIou, deleteIou, payIou, undoIouPayment, saveBill, deleteBill, payBill, undoBillPayment, setBillEnded, saveCostTemplate, deleteCostTemplate, logCostTemplate, restoreData, reloadFromStorage, loadTransactions,
-  }, [data, month, saveTransaction, deleteTransaction, confirm, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget, saveIou, deleteIou, payIou, undoIouPayment, saveBill, deleteBill, payBill, undoBillPayment, setBillEnded, saveCostTemplate, deleteCostTemplate, logCostTemplate, restoreData, reloadFromStorage, loadTransactions]);
+  }, [data, month, saveTransaction, deleteTransaction, restoreTransaction, confirm, setTrip, renameTrip, addAccount, updateAccount, deleteAccount, reorderAccounts, saveBudget, deleteBudget, saveIou, deleteIou, payIou, undoIouPayment, saveBill, deleteBill, payBill, undoBillPayment, setBillEnded, saveCostTemplate, deleteCostTemplate, logCostTemplate, restoreData, reloadFromStorage, loadTransactions]);
 
   // The refs are only read inside callbacks and effects, never during render; the rule can't see that through `value`.
   // eslint-disable-next-line react-hooks/refs

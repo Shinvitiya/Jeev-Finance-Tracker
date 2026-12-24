@@ -48,14 +48,15 @@ export function SwitchRow({ checked, onChange, title, body }: { checked: boolean
   );
 }
 
-/** The top of a full-screen sheet: the grab handle, the title and a close button. */
-export function SheetHeader({ title, onClose }: { title: string; onClose: () => void }) {
+/** The top of a full-screen sheet: the grab handle, the title and a close button, with room for one more button before it. */
+export function SheetHeader({ title, onClose, action }: { title: string; onClose: () => void; action?: React.ReactNode }) {
   return (
     <>
       <div aria-hidden className="mx-auto -mt-1 mb-2 h-[5px] w-9 rounded-full bg-subtle/50" />
-      <header className="mb-5 flex h-11 items-center justify-between">
-        <h1 className="text-[17px] font-medium">{title}</h1>
-        <button type="button" onClick={onClose} aria-label="Close" className="flex size-8 items-center justify-center rounded-full bg-surface-alt hover:bg-line"><X size={16} /></button>
+      <header className="mb-5 flex h-11 items-center justify-between gap-3">
+        <h1 className="min-w-0 flex-1 truncate text-[17px] font-medium">{title}</h1>
+        {action}
+        <button type="button" onClick={onClose} aria-label="Close" className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-alt hover:bg-line"><X size={16} /></button>
       </header>
     </>
   );

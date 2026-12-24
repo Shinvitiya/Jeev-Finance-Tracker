@@ -6,17 +6,22 @@ import { useEffect, useRef, useState } from 'react';
 import { useConfirm } from '@/components/confirm-dialog';
 import { useFinance } from '@/components/finance-provider';
 import { LinkedPage } from '@/components/linked-page';
+import { SwipeRow } from '@/components/swipe-row';
 import { Card, EmptyState, Header, Screen, TransactionItem } from '@/components/ui';
 import { useTransactionPages } from '@/components/use-transaction-pages';
 import { canQuickConfirm } from '@/core/review';
 import { groupByMonthAndDay } from '@/core/transaction-groups';
 import type { TransactionFilter } from '@/core/transaction-pages';
+import type { TransactionRow } from '@/core/types';
 
 type Filter = TransactionFilter;
 const FILTERS: { value: Filter; label: string }[] = [
   { value: 'all', label: 'All' }, { value: 'review', label: 'To review' }, { value: 'expense', label: 'Expenses' },
   { value: 'income', label: 'Income' }, { value: 'refund', label: 'Refunds' }, { value: 'transfer', label: 'Transfers' },
 ];
+
+/** How long a deleted transaction can be brought back. */
+const UNDO_MS = 6000;
 
 /** One-tap review for an imported transaction: confirm it as it is, fix it (needed when no account was matched), or dismiss it. */
 function ReviewActions({ id, confirmable }: { id: string; confirmable: boolean }) {
@@ -42,7 +47,13 @@ export default function ActivityPage() {
 }
 
 function Activity({ linked }: { linked: string | null }) {
-  const { categories, accounts } = useFinance();
+  const { categories, accounts, deleteTransaction, restoreTransaction } = useFinance();
+  const [deleted, setDeleted] = useState<TransactionRow | null>(null);
+  useEffect(() => {
+    if (!deleted) return;
+    const timer = setTimeout(() => setDeleted(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [deleted]);
   const [filter, setFilter] = useState<Filter>(linked ? 'review' : 'all');
   const [search, setSearch] = useState('');
   // Wait for a pause in typing before querying, so each keystroke isn't a database round trip.
@@ -81,19 +92,19 @@ function Activity({ linked }: { linked: string | null }) {
           </button>
         ))}
       </div>
-      <div className={`transition-opacity ${loading ? 'opacity-50' : ''}`} aria-busy={loading}>
+      <div className={`transition-opacity ${loading ? 'opacity-50 delay-150' : ''}`} aria-busy={loading}>
         {months.length ? months.map(month => (
           <section key={month.key} className="mb-6">
             <h2 className="mb-2 px-1 text-[17px] font-medium text-ink">{month.label}</h2>
             {month.days.map(day => (
-              <div key={day.key} className="mb-4">
+              <div key={day.key} data-swipe-group className="mb-4 overflow-hidden">
                 <h3 className="mb-1.5 px-1 text-[12px] font-medium text-subtle">{day.label}</h3>
                 <Card className="px-2 py-1">
                   {day.items.map(item => (
-                    <div key={item.id}>
+                    <SwipeRow key={item.id} label={item.merchant} onDelete={() => { deleteTransaction(item.id); setDeleted(item); }}>
                       <TransactionItem item={item} category={categories.find(c => c.id === item.category_id)} account={accountName(item.account_id)} transferAccount={accountName(item.transfer_account_id)} />
                       {filter === 'review' && item.review_status === 'needs_review' ? <ReviewActions id={item.id} confirmable={canQuickConfirm(item)} /> : null}
-                    </div>
+                    </SwipeRow>
                   ))}
                 </Card>
               </div>
@@ -108,6 +119,14 @@ function Activity({ linked }: { linked: string | null }) {
           {loadingMore ? 'Loading…' : 'Load more'}
         </button>
       ) : null}
+      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.75rem)] z-30 flex justify-center px-4">
+        {deleted ? (
+          <div key={deleted.id} className="pointer-events-auto flex h-11 w-full max-w-sm animate-[fade-up_.25s_cubic-bezier(.2,.8,.2,1)] items-center gap-3 rounded-xl border border-line bg-surface-alt pl-4 pr-1.5 shadow-[0_12px_32px_rgba(0,0,0,.5)]">
+            <span className="min-w-0 flex-1 truncate text-[13px] text-ink">Deleted {deleted.merchant}</span>
+            <button type="button" onClick={() => { restoreTransaction(deleted); setDeleted(null); }} className="h-8 shrink-0 rounded-lg px-3 text-[13px] font-medium text-accent">Undo</button>
+          </div>
+        ) : null}
+      </div>
     </Screen>
   );
 }

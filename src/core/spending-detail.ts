@@ -8,7 +8,7 @@ export type SpendScope = { categoryId: string | null } | { merchant: string };
 const merchantKey = (name: string) => name.trim().toLowerCase();
 
 /** What a transaction adds to spending, by the same rules as the month summary, so the figures always agree with Insights. */
-function spend(t: TransactionRow, currency: string): number | null {
+export function spendMinor(t: TransactionRow, currency: string): number | null {
   if (t.review_status !== 'confirmed' || t.currency !== currency) return null;
   if (t.direction === 'expense') return t.amount_minor;
   if (t.direction === 'refund') return -t.amount_minor;
@@ -25,7 +25,7 @@ function inScope(t: TransactionRow, scope: SpendScope): boolean {
 export function scopeTransactions(transactions: TransactionRow[], scope: SpendScope, anchor: Date, currency = 'LKR'): TransactionRow[] {
   const { start, end } = monthBounds(anchor);
   return transactions
-    .filter(t => t.occurred_at >= start && t.occurred_at < end && spend(t, currency) !== null && inScope(t, scope))
+    .filter(t => t.occurred_at >= start && t.occurred_at < end && spendMinor(t, currency) !== null && inScope(t, scope))
     .sort((a, b) => b.occurred_at.localeCompare(a.occurred_at));
 }
 
@@ -39,7 +39,7 @@ export function scopeByMonth(transactions: TransactionRow[], scope: SpendScope, 
   });
   const first = months[0].year * 12 + months[0].month;
   for (const t of transactions) {
-    const amount = spend(t, currency);
+    const amount = spendMinor(t, currency);
     if (amount === null || !inScope(t, scope)) continue;
     const d = new Date(t.occurred_at);
     const point = months[d.getFullYear() * 12 + d.getMonth() - first];
@@ -56,7 +56,7 @@ export function topMerchants(transactions: TransactionRow[], anchor: Date, limit
   const byName = new Map<string, MerchantSpend>();
   for (const t of transactions) {
     if (t.occurred_at < start || t.occurred_at >= end) continue;
-    const amount = spend(t, currency);
+    const amount = spendMinor(t, currency);
     if (amount === null) continue;
     const key = merchantKey(t.merchant);
     const entry = byName.get(key) ?? { merchant: t.merchant, categoryId: t.category_id, amountMinor: 0, count: 0 };

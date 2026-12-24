@@ -41,9 +41,9 @@ export default function Budgets() {
       } />
       {progress.length ? <section className="mb-2">
         <p className="text-[13px] text-muted">Spent of all budgets</p>
-        <p className="mt-1 flex items-baseline gap-2">
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1.5">
           <Money minor={totalSpent} className="text-[32px] font-normal leading-none" />
-          <span className="text-[13px] text-muted">of <Money minor={totalLimit} /></span>
+          <span className="whitespace-nowrap text-[13px] text-muted">of <Money minor={totalLimit} /></span>
         </p>
         <PaceBar fraction={totalSpent / Math.max(totalLimit, 1)} dayFraction={expected} tone="bg-accent" />
         <p className="mt-2 text-[12px] text-subtle">The tick is where even spending would be today</p>

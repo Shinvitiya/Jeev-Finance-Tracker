@@ -16,9 +16,14 @@ You run your own copy: your own database, your own sign-ins, your own address. *
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/screenshots/home.png" alt="Jeev home: recent transactions with merchant logos, and accounts"></td>
-    <td width="33%"><img src="docs/screenshots/activity.png" alt="Jeev activity: transactions grouped by day with merchant logos"></td>
-    <td width="33%"><img src="docs/screenshots/wallet.png" alt="Jeev wallet: bank cards with their logos"></td>
+    <td width="33%"><img src="docs/screenshots/home.png" alt="Home: what you spent this month, a daily chart, money in and money out"></td>
+    <td width="33%"><img src="docs/screenshots/activity.png" alt="Activity: transactions by day, with one swiped right to show the delete button"></td>
+    <td width="33%"><img src="docs/screenshots/wallet.png" alt="Wallet: bank cards and cash with their balances"></td>
+  </tr>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/insights.png" alt="Insights: spending by category, compared with last month, and a month-end forecast"></td>
+    <td width="33%"><img src="docs/screenshots/trip.png" alt="A trip: its total, cost per day, and spending by category"></td>
+    <td width="33%"><img src="docs/screenshots/recurring.png" alt="Recurring: subscriptions and instalments with what is still to be paid this month"></td>
   </tr>
 </table>
 
@@ -26,6 +31,7 @@ You run your own copy: your own database, your own sign-ins, your own address. *
 
 ## Contents
 
+- [What it does](#what-it-does)
 - [What you need](#what-you-need)
 - [Set it up (no install needed)](#set-it-up-no-install-needed)
   1. [Fork the repository](#1-fork-the-repository)
@@ -47,6 +53,34 @@ You run your own copy: your own database, your own sign-ins, your own address. *
 - [Merchants Jeev recognises](#merchants-jeev-recognises)
 - [License](#license)
 - [Trademarks and takedowns](#trademarks-and-takedowns)
+
+## What it does
+
+**Transactions**
+
+- **Automatic tracking.** Bank SMS become transactions as they arrive. Ones Jeev is unsure about wait under **To review**.
+- **Activity.** Every transaction by day, with filters and a search that covers merchants, amounts, notes, categories, accounts and trips.
+- **Swipe to delete.** Swipe a transaction to the right and tap the bin. **Undo** brings it back.
+- **Templates.** Save costs you often pay together, such as bus fare and lunch, and log them in one go. Hold the **+** button to pick one from a dial.
+
+**Where your money goes**
+
+- **Home.** What you spent this month and each day, with money in and money out.
+- **Insights.** Spending by category and merchant, a comparison with last month, a month-end forecast and the whole year. Tap a category or merchant for its history.
+- **Trips and events.** Give transactions a name like "Kandy trip" to see the total, the cost per day and the split by category. You can add everything from a range of days at once.
+- **Budgets.** Weekly, monthly or yearly limits for one or more categories, with a marker for where even spending would be today.
+
+**What you have and owe**
+
+- **Wallet.** Bank accounts, cards and cash as a stack of cards. Credit cards show what you owe and what is left of the limit.
+- **Recurring.** Subscriptions and instalment plans, with what is due next and what is still to be paid this month.
+- **To receive and To pay back.** Money you lent or borrowed, including part payments.
+
+**Your data**
+
+- **Works offline.** Changes are saved on the phone first and synced when there is a connection.
+- **Backup and export.** Save everything as an Excel file, or your transactions as a CSV. Restoring a backup only adds what is missing.
+- **Your own copy.** Your data is in your own database, and API keys stay on the server.
 
 ## What you need
 

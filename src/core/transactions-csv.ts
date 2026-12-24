@@ -1,8 +1,9 @@
 import { formatLocalDate } from './local-date';
 import { formatMoneyInput } from './money';
+import { tripOf } from './trips';
 import type { AccountRow, CategoryRow, TransactionRow } from './types';
 
-const HEADERS = ['Date', 'Time', 'Type', 'Merchant', 'Category', 'Account', 'To account', 'Amount', 'Currency', 'Status', 'Note'];
+const HEADERS = ['Date', 'Time', 'Type', 'Merchant', 'Category', 'Account', 'To account', 'Amount', 'Currency', 'Status', 'Note', 'Trip'];
 
 /** Quotes a field when it needs it. Text starting like a formula gets a leading quote mark, so a spreadsheet shows it instead of running it. */
 function field(value: string, isText = true): string {
@@ -20,7 +21,7 @@ export function transactionsCsv(transactions: TransactionRow[], accounts: Accoun
     return [
       formatLocalDate(at), time, t.direction, field(t.merchant), field(categoryName.get(t.category_id ?? '') ?? ''),
       field(accountName.get(t.account_id ?? '') ?? ''), field(accountName.get(t.transfer_account_id ?? '') ?? ''),
-      field(formatMoneyInput(t.amount_minor), false), t.currency, t.review_status === 'confirmed' ? 'confirmed' : 'to review', field(t.notes ?? ''),
+      field(formatMoneyInput(t.amount_minor), false), t.currency, t.review_status === 'confirmed' ? 'confirmed' : 'to review', field(t.notes ?? ''), field(tripOf(t) ?? ''),
     ].join(',');
   });
   return `\uFEFF${[HEADERS.join(','), ...lines].join('\r\n')}\r\n`;
